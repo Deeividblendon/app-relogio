@@ -214,6 +214,7 @@ window.nativo = {
   sincronizar() {
     const s = JSON.parse(Android.situacao());
     mostrarEstado(s.texto, s.conectado);
+    log('Quedas de conexao desde que o app ligou: ' + s.quedas);
     $('conectar').textContent = s.salvo ? 'Trocar de relógio' : 'Procurar relógio';
     $('sem-acesso').hidden = s.acesso || !s.temNotificacoes;
     $('leve').hidden = s.temNotificacoes;
