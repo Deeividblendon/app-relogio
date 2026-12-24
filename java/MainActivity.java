@@ -182,9 +182,6 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
 
     /** Funcoes que a pagina pode chamar. */
     private class Ponte {
-        private static final String TESTE_LONGO = "Teste de mensagem longa. Se o relogio aceitar mais texto, voce consegue ler "
-                + "esta frase inteira, ate a palavra que fica bem no final, depois de quase duzentas letras. A palavra e: FIM";
-
         @JavascriptInterface
         public String situacao() {
             JSONObject o = new JSONObject();
@@ -201,10 +198,9 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
                 o.put("semgrupos", Apps.opcao(MainActivity.this, "semgrupos"));
                 o.put("musica", Apps.opcao(MainActivity.this, "musica"));
                 o.put("tocando", Musica.atual == null ? "" : Musica.atual.agora);
-                for (String op : new String[] {"semvalor", "dormir", "trabalho", "sabado"}) o.put(op, Apps.opcao(MainActivity.this, op));
+                for (String op : new String[] {"ligacoes", "semvalor", "dormir", "trabalho", "sabado"}) o.put(op, Apps.opcao(MainActivity.this, op));
                 SharedPreferences p = Apps.prefs(MainActivity.this);
                 for (String k : new String[] {"dormir_ini", "dormir_fim", "trabalho_ini", "trabalho_fim", "contatos"}) o.put(k, p.getString(k, ""));
-                o.put("longas", Apps.opcao(MainActivity.this, "longas"));
                 o.put("acesso", liberados != null && liberados.contains(meu));
                 JSONArray apps = new JSONArray();
                 for (Map.Entry<String, Object[]> e : Apps.TODOS.entrySet()) {
@@ -262,8 +258,7 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
         public void testarNotificacao() {
             RelogioService s = RelogioService.atual;
             if (s != null) s.enviar(Quadros.notificacao(11, "Meu relógio",
-                    Apps.opcao(MainActivity.this, "longas") ? TESTE_LONGO : "Notificação de teste. Funcionou!",
-                    Apps.maxTexto(MainActivity.this)));
+                    "Notificação de teste. Funcionou!"));
         }
 
         @JavascriptInterface
@@ -273,7 +268,7 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
 
         @JavascriptInterface
         public void ligarOpcao(String nome, boolean ligado) {
-            if (!Arrays.asList("semgrupos", "longas", "musica", "semvalor", "dormir", "trabalho", "sabado").contains(nome)) return;
+            if (!Arrays.asList("semgrupos", "ligacoes", "musica", "semvalor", "dormir", "trabalho", "sabado").contains(nome)) return;
             Apps.prefs(MainActivity.this).edit().putBoolean("op_" + nome, ligado).apply();
             if (nome.equals("musica")) main.post(() -> {
                 if (Musica.atual != null) Musica.atual.atualizar();
@@ -289,6 +284,11 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
                     .putString("trabalho_ini", trabalhoIni).putString("trabalho_fim", trabalhoFim)
                     .putString("contatos", contatos).apply();
             return true;
+        }
+
+        @JavascriptInterface
+        public void abrirCamera() {
+            main.post(() -> startActivity(new Intent(MainActivity.this, CameraActivity.class)));
         }
 
         @JavascriptInterface

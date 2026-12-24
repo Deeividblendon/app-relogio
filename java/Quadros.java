@@ -24,10 +24,13 @@ final class Quadros {
         return q;
     }
 
+    /** Conferido no relogio: titulo, separador e texto somam cerca de 180 bytes. O resto ele corta. */
+    private static final int MAX_MENSAGEM = 175;
+
     /** Dados: tipo do app | tamanho do titulo | tamanho do texto | titulo | ": " | texto. */
-    static byte[] notificacao(int tipoApp, String titulo, String texto, int maxTexto) {
-        byte[] t = cortar(titulo, 40);
-        byte[] x = cortar(texto, maxTexto);
+    static byte[] notificacao(int tipoApp, String titulo, String texto) {
+        byte[] t = cortar(semEmoji(titulo), 40);
+        byte[] x = cortar(semEmoji(texto), MAX_MENSAGEM - 2 - t.length);
         byte[] d = new byte[3 + t.length + 2 + x.length];
         d[0] = (byte) tipoApp;
         d[1] = (byte) t.length;
@@ -37,6 +40,14 @@ final class Quadros {
         d[4 + t.length] = 0x20;
         System.arraycopy(x, 0, d, 5 + t.length, x.length);
         return montar(0x0B, GRAVAR, d);
+    }
+
+    /** O relogio mostra um quadradinho no lugar de cada emoji. Se a mensagem era so emoji, avisa isso. */
+    static String semEmoji(String s) {
+        String r = s.replaceAll("[\\x{10000}-\\x{10FFFF}\\x{2600}-\\x{27BF}\\x{2B00}-\\x{2BFF}\\x{FE0F}\\x{200D}\\x{20E3}]", "");
+        if (r.equals(s)) return s;
+        r = r.replaceAll(" {2,}", " ").trim();
+        return r.isEmpty() ? "(emoji)" : r;
     }
 
     /** Corta em bytes sem partir uma letra acentuada ou emoji no meio. */

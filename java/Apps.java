@@ -24,19 +24,21 @@ final class Apps {
         TODOS.put("com.samsung.android.messaging", new Object[] {"Mensagens da Samsung (SMS)", 3});
         TODOS.put("com.linkedin.android", new Object[] {"LinkedIn", 17});
         TODOS.put("com.twitter.android", new Object[] {"X", 8});
+        // O relogio nao aceita icone novo. Estes usam os de apps que o dono nao tem, pela cor mais parecida.
+        // O quarto item e o nome curto que vai no titulo.
         // O terceiro item e a regra do app. Os sem regra repassam tudo.
         // banco: so dinheiro recebido. corrida: um aviso por etapa. diario: um por dia. agenda e nome: tudo.
-        TODOS.put("br.com.intermedium", new Object[] {"Inter", 19, "banco"});
-        TODOS.put("br.com.bb.android", new Object[] {"Banco do Brasil", 19, "banco"});
-        TODOS.put("com.nu.production", new Object[] {"Nubank", 19, "banco"});
-        TODOS.put("com.picpay", new Object[] {"PicPay", 19, "banco"});
-        TODOS.put("com.votorantim.bvpd", new Object[] {"Banco BV", 19, "banco"});
-        TODOS.put("br.gov.caixa.tem", new Object[] {"CAIXA Tem", 19, "banco"});
-        TODOS.put("com.taxis99", new Object[] {"99", 19, "corrida"});
-        TODOS.put("com.google.android.calendar", new Object[] {"Agenda do Google", 19, "agenda"});
-        TODOS.put("com.samsung.android.calendar", new Object[] {"Agenda da Samsung", 19, "agenda"});
-        TODOS.put("com.anthropic.claude", new Object[] {"Claude", 19, "nome"});
-        TODOS.put("com.duolingo", new Object[] {"Duolingo", 19, "diario"});
+        TODOS.put("br.com.intermedium", new Object[] {"Inter", 14, "banco", "INTER"});
+        TODOS.put("br.com.bb.android", new Object[] {"Banco do Brasil", 15, "banco", "BB"});
+        TODOS.put("com.nu.production", new Object[] {"Nubank", 5, "banco", "NUBANK"});
+        TODOS.put("com.picpay", new Object[] {"PicPay", 4, "banco", "PICPAY"});
+        TODOS.put("com.votorantim.bvpd", new Object[] {"Banco BV", 17, "banco", "BV"});
+        TODOS.put("br.gov.caixa.tem", new Object[] {"CAIXA Tem", 10, "banco", "CAIXA TEM"});
+        TODOS.put("com.taxis99", new Object[] {"99", 18, "corrida", "99"});
+        TODOS.put("com.google.android.calendar", new Object[] {"Agenda do Google", 13, "agenda", "AGENDA"});
+        TODOS.put("com.samsung.android.calendar", new Object[] {"Agenda da Samsung", 13, "agenda", "AGENDA"});
+        TODOS.put("com.anthropic.claude", new Object[] {"Claude", 8, "nome", "CLAUDE"});
+        TODOS.put("com.duolingo", new Object[] {"Duolingo", 12, "diario", "DUOLINGO"});
     }
 
     private Apps() {}
@@ -50,12 +52,7 @@ final class Apps {
     }
 
     static boolean opcao(Context c, String nome) {
-        return prefs(c).getBoolean("op_" + nome, false);
-    }
-
-    /** O relogio com certeza aceita 120 bytes. 200 e opcional, ate ser testado. */
-    static int maxTexto(Context c) {
-        return opcao(c, "longas") ? 200 : 120;
+        return prefs(c).getBoolean("op_" + nome, nome.equals("ligacoes"));
     }
 
     static String regra(String pacote) {
@@ -64,7 +61,7 @@ final class Apps {
     }
 
     static String nome(String pacote) {
-        return (String) TODOS.get(pacote)[0];
+        return (String) TODOS.get(pacote)[3];
     }
 
     static int tipo(String pacote) {

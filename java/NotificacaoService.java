@@ -35,6 +35,7 @@ public class NotificacaoService extends NotificationListenerService {
 
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
+        if (Ligacoes.chegou(this, sbn)) return;
         String pacote = sbn.getPackageName();
         if (!Apps.ligado(this, pacote)) return;
         String regra = Apps.regra(pacote);
@@ -70,7 +71,7 @@ public class NotificacaoService extends NotificationListenerService {
         if (conteudo.equals(ultimas.put(chave, conteudo))) return;
         if (Silencio.cala(this, quem)) return;
         RelogioService s = RelogioService.atual;
-        if (s != null) s.enviar(Quadros.notificacao(Apps.tipo(pacote), titulo, texto, Apps.maxTexto(this)));
+        if (s != null) s.enviar(Quadros.notificacao(Apps.tipo(pacote), titulo, texto));
     }
 
     private static String texto(Bundle e, String campo) {
@@ -85,6 +86,7 @@ public class NotificacaoService extends NotificationListenerService {
 
     @Override
     public void onNotificationRemoved(StatusBarNotification sbn) {
+        Ligacoes.saiu(sbn);
         ultimas.remove(sbn.getKey());
         // Acabou a corrida: a proxima comeca do zero.
         if ("corrida".equals(Apps.regra(sbn.getPackageName())) && sbn.isOngoing()) ultimas.remove(sbn.getPackageName());

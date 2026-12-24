@@ -311,6 +311,7 @@ public class RelogioService extends Service {
             main.post(() -> {
                 if (g != gatt) return;
                 Musica.receber(RelogioService.this, b);
+                Ligacoes.receber(b);
                 if (ouvinte != null) ouvinte.recebido(b);
             });
         }
@@ -328,7 +329,7 @@ public class RelogioService extends Service {
 
     private void proximo() {
         if (escrevendo || escrita == null) return;
-        boolean quer = ouvinte != null || Musica.precisaAvisos();
+        boolean quer = ouvinte != null || Musica.precisaAvisos() || Ligacoes.precisaAvisos();
         if (quer != avisosLigados) {
             BluetoothGattDescriptor d = gatt.getService(SERVICO).getCharacteristic(AVISO).getDescriptor(CCCD);
             d.setValue(quer ? BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE : BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE);
