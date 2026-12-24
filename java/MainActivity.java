@@ -92,6 +92,16 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
         return checkSelfPermission(permissao) == PackageManager.PERMISSION_GRANTED;
     }
 
+    /** A versao leve do app nao traz a leitura de notificacoes. */
+    private boolean temNotificacoes() {
+        try {
+            getPackageManager().getServiceInfo(new ComponentName(this, NotificacaoService.class), 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
     private void procurar() {
         List<String> faltam = new ArrayList<>();
         if (!tem(Manifest.permission.BLUETOOTH_CONNECT)) faltam.add(Manifest.permission.BLUETOOTH_CONNECT);
@@ -169,6 +179,7 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
                 o.put("salvo", Apps.prefs(MainActivity.this).getString("endereco", null) != null);
                 String liberados = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
                 String meu = new ComponentName(MainActivity.this, NotificacaoService.class).flattenToString();
+                o.put("temNotificacoes", temNotificacoes());
                 o.put("acesso", liberados != null && liberados.contains(meu));
                 JSONArray apps = new JSONArray();
                 for (Map.Entry<String, Object[]> e : Apps.TODOS.entrySet()) {
