@@ -25,9 +25,9 @@ final class Quadros {
     }
 
     /** Dados: tipo do app | tamanho do titulo | tamanho do texto | titulo | ": " | texto. */
-    static byte[] notificacao(int tipoApp, String titulo, String texto) {
+    static byte[] notificacao(int tipoApp, String titulo, String texto, int maxTexto) {
         byte[] t = cortar(titulo, 40);
-        byte[] x = cortar(texto, 120);
+        byte[] x = cortar(texto, maxTexto);
         byte[] d = new byte[3 + t.length + 2 + x.length];
         d[0] = (byte) tipoApp;
         d[1] = (byte) t.length;
@@ -44,8 +44,11 @@ final class Quadros {
         byte[] b = s.getBytes(StandardCharsets.UTF_8);
         if (b.length <= max) return b;
         int fim = max;
+        fim -= 3; // espaco para as reticencias, que mostram que o texto foi cortado
         while (fim > 0 && (b[fim] & 0xC0) == 0x80) fim--;
-        return Arrays.copyOf(b, fim);
+        byte[] r = Arrays.copyOf(b, fim + 3);
+        Arrays.fill(r, fim, fim + 3, (byte) '.');
+        return r;
     }
 
     static String hex(byte[] b) {

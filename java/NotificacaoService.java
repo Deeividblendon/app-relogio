@@ -22,13 +22,19 @@ public class NotificacaoService extends NotificationListenerService {
         Notification n = sbn.getNotification();
         if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;
         Bundle e = n.extras;
+        if (Apps.opcao(this, "semgrupos") && grupo(e)) return;
         CharSequence titulo = e.getCharSequence(Notification.EXTRA_TITLE);
         CharSequence texto = e.getCharSequence(Notification.EXTRA_TEXT);
         if (titulo == null || texto == null || texto.length() == 0) return;
         String conteudo = titulo + "\n" + texto;
         if (conteudo.equals(ultimas.put(sbn.getKey(), conteudo))) return;
         RelogioService s = RelogioService.atual;
-        if (s != null) s.enviar(Quadros.notificacao(Apps.tipo(sbn.getPackageName()), titulo.toString(), texto.toString()));
+        if (s != null) s.enviar(Quadros.notificacao(Apps.tipo(sbn.getPackageName()), titulo.toString(), texto.toString(), Apps.maxTexto(this)));
+    }
+
+    private static boolean grupo(Bundle e) {
+        return e.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false)
+                || e.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE) != null;
     }
 
     @Override

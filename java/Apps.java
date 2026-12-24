@@ -36,6 +36,15 @@ final class Apps {
         return TODOS.containsKey(pacote) && prefs(c).getBoolean("app_" + pacote, pacote.equals("com.whatsapp"));
     }
 
+    static boolean opcao(Context c, String nome) {
+        return prefs(c).getBoolean("op_" + nome, false);
+    }
+
+    /** O relogio com certeza aceita 120 bytes. 200 e opcional, ate ser testado. */
+    static int maxTexto(Context c) {
+        return opcao(c, "longas") ? 200 : 120;
+    }
+
     static int tipo(String pacote) {
         return (Integer) TODOS.get(pacote)[1];
     }

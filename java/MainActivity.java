@@ -45,6 +45,7 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(16, 20, 24));
         web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true); // guarda historico e ajustes no proprio celular
         web.addJavascriptInterface(new Ponte(), "Android");
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
@@ -101,6 +102,14 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
             return true;
         } catch (PackageManager.NameNotFoundException e) {
             return false;
+        }
+    }
+
+    private String versao() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (PackageManager.NameNotFoundException e) {
+            return "?";
         }
     }
 
@@ -171,6 +180,9 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
 
     /** Funcoes que a pagina pode chamar. */
     private class Ponte {
+        private static final String TESTE_LONGO = "Teste de mensagem longa. Se o relogio aceitar mais texto, voce consegue ler "
+                + "esta frase inteira, ate a palavra que fica bem no final, depois de quase duzentas letras. A palavra e: VOLEI";
+
         @JavascriptInterface
         public String situacao() {
             JSONObject o = new JSONObject();
@@ -183,6 +195,9 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
                 String liberados = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
                 String meu = new ComponentName(MainActivity.this, NotificacaoService.class).flattenToString();
                 o.put("temNotificacoes", temNotificacoes());
+                o.put("versao", versao());
+                o.put("semgrupos", Apps.opcao(MainActivity.this, "semgrupos"));
+                o.put("longas", Apps.opcao(MainActivity.this, "longas"));
                 o.put("acesso", liberados != null && liberados.contains(meu));
                 JSONArray apps = new JSONArray();
                 for (Map.Entry<String, Object[]> e : Apps.TODOS.entrySet()) {
@@ -229,12 +244,19 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
         @JavascriptInterface
         public void testarNotificacao() {
             RelogioService s = RelogioService.atual;
-            if (s != null) s.enviar(Quadros.notificacao(11, "Meu relógio", "Notificação de teste. Funcionou!"));
+            if (s != null) s.enviar(Quadros.notificacao(11, "Meu relógio",
+                    Apps.opcao(MainActivity.this, "longas") ? TESTE_LONGO : "Notificação de teste. Funcionou!",
+                    Apps.maxTexto(MainActivity.this)));
         }
 
         @JavascriptInterface
         public void ligarApp(String pacote, boolean ligado) {
             if (Apps.TODOS.containsKey(pacote)) Apps.prefs(MainActivity.this).edit().putBoolean("app_" + pacote, ligado).apply();
+        }
+
+        @JavascriptInterface
+        public void ligarOpcao(String nome, boolean ligado) {
+            if (nome.equals("semgrupos") || nome.equals("longas")) Apps.prefs(MainActivity.this).edit().putBoolean("op_" + nome, ligado).apply();
         }
 
         @JavascriptInterface
