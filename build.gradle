@@ -1,8 +1,29 @@
 plugins { id 'com.android.application' version '8.7.3' }
 
+// Chave fixa: sem ela o Android nao deixa instalar uma versao por cima da outra.
+// O GitHub Actions guarda este arquivo entre as geracoes (veja apk.yml).
+def chave = new File(System.getProperty('user.home'), '.android/debug.keystore')
+if (!chave.exists()) {
+    chave.parentFile.mkdirs()
+    def p = ['keytool', '-genkeypair', '-keystore', chave.path, '-storetype', 'PKCS12',
+             '-storepass', 'android', '-keypass', 'android', '-alias', 'androiddebugkey',
+             '-keyalg', 'RSA', '-keysize', '2048', '-validity', '10950',
+             '-dname', 'CN=Meu relogio'].execute()
+    p.waitFor()
+    if (p.exitValue() != 0) throw new GradleException('Nao consegui criar a chave: ' + p.text)
+}
+
 android {
     namespace 'br.com.blendon.relogio'
     compileSdk 35
+    signingConfigs {
+        debug {
+            storeFile chave
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
     defaultConfig {
         applicationId 'br.com.blendon.relogio'
         minSdk 31
