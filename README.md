@@ -9,11 +9,12 @@ App Android pessoal que conversa por Bluetooth com smartwatches do protocolo NJJ
 - Mostra quem está ligando, dispara fotos pelo relógio e guarda um QR (Pix ou link) nele.
 - Lembretes, alarmes, limite de tela, chamada perdida e mensagens agrupadas.
 - Interface em preto real, para gastar menos em tela AMOLED. Fonte: Anybody, licença OFL.
-- Não pede permissão de internet: os dados ficam no celular.
+- Internet só para a previsão do tempo (Open-Meteo, CC BY 4.0). Os dados do dono não saem do celular.
+- Entradas do dia, resumo da noite, foco, clima, rota, backup, widget, vídeo e áudio pelo relógio.
 
 O APK é gerado pelo GitHub Actions e fica em **Releases**.
 
-Comandos baseados na documentação de `newrizen/microwear-watch-ultra-protocol` e `pedrohsipriano/hub-saude`. Projeto sem ligação com o fabricante.
+Comandos baseados na documentação de `newrizen/microwear-watch-ultra-protocol`, `The-Omid/Watchinese` e `pedrohsipriano/hub-saude`. Projeto sem ligação com o fabricante.
 
 Cada versão traz dois arquivos:
 
