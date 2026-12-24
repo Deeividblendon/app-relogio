@@ -9,3 +9,8 @@ App Android pessoal que conversa por Bluetooth com smartwatches do protocolo NJJ
 O APK é gerado pelo GitHub Actions e fica em **Releases**.
 
 Comandos baseados na documentação de `newrizen/microwear-watch-ultra-protocol` e `pedrohsipriano/hub-saude`. Projeto sem ligação com o fabricante.
+
+Cada versão traz dois arquivos:
+
+- `meu-relogio.apk`: versão leve, instala direto pelo celular.
+- `meu-relogio-completo.apk`: também repassa notificações. O Play Protect bloqueia a instalação pelo navegador, então precisa ser instalada pelo computador.
