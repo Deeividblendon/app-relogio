@@ -53,8 +53,9 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
     @Override
     protected void onStart() {
         super.onStart();
-        RelogioService.ouvinte = this;
+        RelogioService.tela(this);
         web.onResume();
+        web.resumeTimers();
         RelogioService.iniciar(this);
         js("nativo.sincronizar()");
     }
@@ -63,7 +64,8 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
     protected void onStop() {
         pararBusca();
         web.onPause();
-        if (RelogioService.ouvinte == this) RelogioService.ouvinte = null;
+        web.pauseTimers();
+        if (RelogioService.tela() == this) RelogioService.tela(null);
         super.onStop();
     }
 
@@ -176,6 +178,7 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
                 RelogioService s = RelogioService.atual;
                 o.put("texto", s == null ? "Desconectado" : s.texto);
                 o.put("conectado", s != null && s.conectado());
+                o.put("quedas", s == null ? 0 : s.quedas);
                 o.put("salvo", Apps.prefs(MainActivity.this).getString("endereco", null) != null);
                 String liberados = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
                 String meu = new ComponentName(MainActivity.this, NotificacaoService.class).flattenToString();

@@ -16,13 +16,16 @@ import android.bluetooth.BluetoothGattDescriptor;
 import android.bluetooth.BluetoothGattService;
 import android.bluetooth.BluetoothManager;
 import android.bluetooth.BluetoothProfile;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.UUID;
@@ -37,14 +40,24 @@ public class RelogioService extends Service {
     }
 
     static volatile RelogioService atual;
-    static Ouvinte ouvinte;
+    private static Ouvinte ouvinte;
+
+    /** A tela avisa quando abre e quando fecha. Fechada, o relogio para de acordar o celular. */
+    static void tela(Ouvinte o) {
+        ouvinte = o;
+        RelogioService s = atual;
+        if (s != null) s.main.post(s::ajustarConsumo);
+    }
+
+    static Ouvinte tela() {
+        return ouvinte;
+    }
 
     private static final UUID SERVICO = UUID.fromString("000001ff-3c17-d293-8e48-14fe2e4da212");
     private static final UUID ESCRITA = UUID.fromString("0000ff02-0000-1000-8000-00805f9b34fb");
     private static final UUID AVISO = UUID.fromString("0000ff03-0000-1000-8000-00805f9b34fb");
     private static final UUID CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
     private static final String CANAL = "conexao";
-    private static final byte[] MANTER_VIVO = Quadros.deHex("aa210000f0f0f0f0");
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ArrayDeque<byte[]> fila = new ArrayDeque<>();
@@ -53,6 +66,9 @@ public class RelogioService extends Service {
     private int mtu = 23;
     private long espera = 5000;
     private boolean escrevendo, buscouServicos, direto = true;
+    private boolean avisosLigados, avisosPedidos;
+    private long conectadoDesde;
+    int quedas;
     String texto = "Desconectado";
 
     static boolean podeConectar(Context c) {
@@ -78,6 +94,7 @@ public class RelogioService extends Service {
         atual = this;
         getSystemService(NotificationManager.class).createNotificationChannel(
                 new NotificationChannel(CANAL, "Conexão com o relógio", NotificationManager.IMPORTANCE_LOW));
+        registerReceiver(bluetooth, new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED));
     }
 
     @Override
@@ -94,6 +111,7 @@ public class RelogioService extends Service {
 
     @Override
     public void onDestroy() {
+        unregisterReceiver(bluetooth);
         main.removeCallbacksAndMessages(null);
         fechar();
         atual = null;
@@ -124,6 +142,31 @@ public class RelogioService extends Service {
 
     private final Runnable tentar = this::conectar;
 
+    /** Em vez de ficar conferindo, espera o Android avisar que o Bluetooth ligou. */
+    private final BroadcastReceiver bluetooth = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            int estado = i.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR);
+            if (estado == BluetoothAdapter.STATE_ON) {
+                espera = 5000;
+                conectar();
+            } else if (estado == BluetoothAdapter.STATE_TURNING_OFF) {
+                main.removeCallbacks(tentar);
+                fechar();
+                mudar("Bluetooth desligado");
+            }
+        }
+    };
+
+    /** Tela aberta: dados ao vivo. Tela fechada: conexao em baixo consumo e sem avisos do relogio. */
+    private void ajustarConsumo() {
+        if (escrita == null) return;
+        gatt.requestConnectionPriority(ouvinte != null
+                ? BluetoothGatt.CONNECTION_PRIORITY_BALANCED
+                : BluetoothGatt.CONNECTION_PRIORITY_LOW_POWER);
+        proximo();
+    }
+
     private void conectar() {
         main.removeCallbacks(tentar);
         fechar();
@@ -135,7 +178,6 @@ public class RelogioService extends Service {
         BluetoothAdapter a = getSystemService(BluetoothManager.class).getAdapter();
         if (a == null || !a.isEnabled()) {
             mudar("Bluetooth desligado");
-            reagendar();
             return;
         }
         mudar("Procurando o relógio...");
@@ -150,8 +192,8 @@ public class RelogioService extends Service {
     }
 
     private void fechar() {
-        main.removeCallbacks(manterVivo);
         escrita = null;
+        avisosLigados = false;
         fila.clear();
         escrevendo = false;
         buscouServicos = false;
@@ -170,10 +212,17 @@ public class RelogioService extends Service {
     }
 
     private void falhou(String motivo) {
-        direto = false; // dai em diante o Android espera o relogio aparecer
+        direto = false; // dai em diante o Android espera o relogio aparecer, em baixo consumo
+        boolean estavel = escrita != null && SystemClock.elapsedRealtime() - conectadoDesde > 120000;
+        if (escrita != null) quedas++;
         fechar();
         mudar(motivo);
-        reagendar();
+        if (estavel) {
+            espera = 5000;
+            main.post(tentar);
+        } else {
+            reagendar(); // conexao instavel: espacar cada vez mais as tentativas
+        }
     }
 
     private final BluetoothGattCallback retorno = new BluetoothGattCallback() {
@@ -221,16 +270,23 @@ public class RelogioService extends Service {
         public void onDescriptorWrite(BluetoothGatt g, BluetoothGattDescriptor d, int status) {
             main.post(() -> {
                 if (g != gatt) return;
+                if (escrita != null) { // ligou ou desligou os avisos depois de conectado. Se o relogio recusar, segue conectado
+                    avisosLigados = avisosPedidos;
+                    escrevendo = false;
+                    proximo();
+                    return;
+                }
                 if (status != BluetoothGatt.GATT_SUCCESS) {
                     falhou("O relógio recusou a conexão. Tentando de novo...");
                     return;
                 }
+                avisosLigados = true;
+                conectadoDesde = SystemClock.elapsedRealtime();
                 escrita = g.getService(SERVICO).getCharacteristic(ESCRITA);
                 escrita.setWriteType(BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE);
-                espera = 5000;
                 enviar(Quadros.montar(0x67, Quadros.GRAVAR, new byte[] {2})); // celular Android
-                main.postDelayed(manterVivo, 60000);
                 mudar("Conectado");
+                ajustarConsumo();
             });
         }
 
@@ -252,14 +308,6 @@ public class RelogioService extends Service {
         }
     };
 
-    private final Runnable manterVivo = new Runnable() {
-        @Override
-        public void run() {
-            enviar(MANTER_VIVO);
-            main.postDelayed(this, 60000);
-        }
-    };
-
     /** Pode ser chamado de qualquer linha de execucao. */
     void enviar(byte[] b) {
         main.post(() -> {
@@ -271,7 +319,20 @@ public class RelogioService extends Service {
     }
 
     private void proximo() {
-        if (escrevendo || escrita == null || fila.isEmpty()) return;
+        if (escrevendo || escrita == null) return;
+        boolean quer = ouvinte != null;
+        if (quer != avisosLigados) {
+            BluetoothGattDescriptor d = gatt.getService(SERVICO).getCharacteristic(AVISO).getDescriptor(CCCD);
+            d.setValue(quer ? BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE : BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE);
+            if (gatt.writeDescriptor(d)) {
+                avisosPedidos = quer;
+                escrevendo = true;
+            } else {
+                main.postDelayed(this::proximo, 100);
+            }
+            return;
+        }
+        if (fila.isEmpty()) return;
         escrita.setValue(fila.peek());
         if (gatt.writeCharacteristic(escrita)) {
             fila.poll();
