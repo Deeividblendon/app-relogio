@@ -68,6 +68,7 @@
   input[type=checkbox]:checked::after { transform: translateX(20px); background: #14142b; }
   input:not([type=checkbox]), select { min-height: 46px; padding: 8px 12px; border: 1px solid #3a3c48; border-radius: 12px; background: #000; color: var(--claro); font: inherit; }
   label.app input:not([type=checkbox]), label.app select { width: 150px; }
+  #limites select { width: 122px; }
   label.campo { display: block; margin-top: 16px; }
   label.campo input { display: block; width: 100%; margin-top: 6px; }
   .horas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px 0 18px; border-bottom: 1px solid var(--linha); color: var(--cinza); font-size: 14px; }
@@ -82,6 +83,16 @@
   summary small { display: block; color: var(--cinza); font-size: 13px; }
   summary .seta { width: 20px; height: 20px; color: var(--cinza); transition: transform .15s; }
   details[open] .seta { transform: rotate(90deg); }
+  .linha { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 0; border: 0; border-bottom: 1px solid var(--linha); background: none; color: inherit; font: inherit; text-align: left; }
+  .linha .i { color: var(--lilas); }
+  .linha small { display: block; color: var(--cinza); font-size: 13px; }
+  .linha.ativa small { color: var(--lilas); }
+  .sem-linha { border: 0; padding-bottom: 4px; }
+  .itens { list-style: none; margin: 14px 0 0; padding: 0; }
+  .itens li { display: flex; align-items: center; gap: 12px; min-height: 60px; border-top: 1px solid var(--linha); }
+  .itens li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .itens small { display: block; color: var(--cinza); font-size: 13px; }
+  .itens button { flex: none; min-height: 44px; padding: 8px 4px 8px 12px; border: 0; background: none; color: var(--lilas); font: 600 14px/1 system-ui, sans-serif; }
   .dentro { padding: 0 0 22px; }
   .aviso { margin: 8px 0 16px; padding: 16px; border-radius: 20px; background: var(--fundo); }
   .aviso p:first-child { margin-top: 0; }
@@ -106,6 +117,10 @@
   <symbol id="i-coracao" viewBox="0 0 24 24"><path d="M12 20S4 15 4 9.300A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.300C20 15 12 20 12 20Z"/></symbol>
   <symbol id="i-lua" viewBox="0 0 24 24"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10Z"/></symbol>
   <symbol id="i-ajuste" viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></symbol>
+  <symbol id="i-lembrete" viewBox="0 0 24 24"><path d="M5 4h14v11l-5 5H5ZM14 20v-5h5M8.500 9h7M8.500 12.500h4"/></symbol>
+  <symbol id="i-alarme" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 9.500V13l2.300 1.600M4 6.500 7 4M20 6.500 17 4"/></symbol>
+  <symbol id="i-achar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.700 4.700a10.300 10.300 0 0 0 0 14.600M19.300 4.700a10.300 10.300 0 0 1 0 14.600"/></symbol>
+  <symbol id="i-limite" viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"/></symbol>
   <symbol id="i-seta" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
 </svg>
 
@@ -140,7 +155,7 @@
     </dl>
     <p id="g-info" class="fraco">Os traços em volta dos passos mostram seus batimentos a cada meia hora.</p>
     <p class="fraco">Valores de relógio são estimativas e não servem para diagnóstico.</p>
-    <div class="par"><button id="atualizar" class="botao">Atualizar agora</button><button id="camera-atalho" class="botao">Abrir câmera</button></div>
+    <div class="par"><button id="lembrar-atalho" class="botao pri">Novo lembrete</button><button id="camera-atalho" class="botao">Abrir câmera</button></div>
   </section>
 
   <section id="t-semana" hidden>
@@ -156,7 +171,8 @@
       <div class="par"><button id="acesso" class="botao pri">Liberar leitura</button><button id="info" class="botao">Informações</button></div>
     </div>
     <p id="leve" class="aviso" hidden>Esta é a versão leve, que não lê as notificações do celular.</p>
-    <label id="l-ligacoes" class="app"><span>Ligações<small>Telefone e WhatsApp. Dá para recusar pelo relógio.</small></span><input type="checkbox" id="ligacoes"></label>
+    <label id="l-ligacoes" class="app"><span>Ligações<small>Quem liga e chamada perdida. Dá para recusar pelo relógio.</small></span><input type="checkbox" id="ligacoes"></label>
+    <label id="l-juntar" class="app"><span>Juntar mensagens<small>A primeira vibra na hora. As seguintes da mesma conversa chegam juntas.</small></span><input type="checkbox" id="juntar"></label>
     <label id="l-grupos" class="app"><span>Silenciar grupos</span><input type="checkbox" id="semgrupos"></label>
     <label id="l-valor" class="app"><span>Esconder o valor do Pix</span><input type="checkbox" id="semvalor"></label>
     <details id="s-silencio">
@@ -168,6 +184,7 @@
         <label class="app"><span>Incluir sábado</span><input type="checkbox" id="sabado"></label>
         <div class="horas"><label>Das<input type="time" id="trabalho_ini" value="08:00"></label><label>Até<input type="time" id="trabalho_fim" value="18:00"></label></div>
         <label class="campo">Quem pode vibrar mesmo assim<input type="text" id="contatos" placeholder="Mãe, João Silva" autocomplete="off"></label>
+        <button id="contato" class="botao largo" style="margin-top:10px">Escolher nos contatos</button>
         <p class="fraco">Nomes como aparecem na notificação, separados por vírgula. O que chegar no silêncio fica só no celular.</p>
       </div>
     </details>
@@ -204,8 +221,45 @@
         <p class="fraco">Voltar, pausar e avançar funcionam enquanto toca e por 10 minutos depois da pausa. O nome da música não aparece no relógio.</p>
       </div>
     </details>
+    <button id="achar" class="linha"><svg class="i"><use href="#i-achar"/></svg><span>Achar o relógio<small id="r-achar">Faz ele vibrar</small></span></button>
+
+    <h3>Rotina</h3>
+    <details name="r" id="s-lembretes">
+      <summary><svg class="i"><use href="#i-lembrete"/></svg><span>Lembrete rápido<small id="r-rapido">Escreva e receba no pulso</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
+      <div class="dentro">
+        <label class="campo">Lembrar de<input type="text" id="lem-texto" placeholder="Ligar para o cliente" maxlength="120" autocomplete="off"></label>
+        <div class="horas sem-linha"><label class="inteiro">Horário<input type="time" id="lem-hora"></label></div>
+        <label class="app"><span>Repetir todo dia</span><input type="checkbox" id="lem-dia"></label>
+        <button id="lem-criar" class="botao pri largo" style="margin-top:16px">Criar lembrete</button>
+        <p class="fraco">Se o relógio estiver longe na hora, o lembrete toca no celular.</p>
+        <ul id="lem-lista" class="itens"></ul>
+      </div>
+    </details>
+    <details name="r" id="s-alarmes">
+      <summary><svg class="i"><use href="#i-alarme"/></svg><span>Alarmes<small id="r-alarmes">Vibram no pulso, mesmo sem o celular</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
+      <div class="dentro">
+        <label class="app"><span>Copiar o alarme do celular<small id="al-proximo"></small></span><input type="checkbox" id="alarmecelular"></label>
+        <div class="horas sem-linha"><label class="inteiro">Outro alarme, só no relógio<input type="time" id="al-hora"></label></div>
+        <label class="app"><span>Repetir todo dia</span><input type="checkbox" id="al-dia"></label>
+        <button id="al-criar" class="botao pri largo" style="margin-top:16px">Criar alarme</button>
+        <ul id="al-lista" class="itens"></ul>
+        <p class="fraco">Os alarmes daqui substituem os que você criou direto no relógio. Nos primeiros dias, mantenha também o do celular.</p>
+      </div>
+    </details>
+    <details name="r" id="s-limites">
+      <summary><svg class="i"><use href="#i-limite"/></svg><span>Limite de tela<small id="r-limites">Vibra quando você passar do tempo</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
+      <div class="dentro">
+        <div id="sem-uso" class="aviso">
+          <p>Falta liberar o acesso ao tempo de uso.</p>
+          <p class="fraco">Toque em Liberar, escolha Pulso na lista e ative. O tempo de uso não sai do celular.</p>
+          <button id="uso" class="botao pri largo">Liberar</button>
+        </div>
+        <div id="limites"></div>
+        <p class="fraco">O relógio vibra no limite e de novo a cada 15 minutos.</p>
+      </div>
+    </details>
     <details name="r">
-      <summary><svg class="i"><use href="#i-gota"/></svg><span>Lembretes<small id="r-lembretes">Água e movimento</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
+      <summary><svg class="i"><use href="#i-gota"/></svg><span>Água e movimento<small id="r-lembretes">Lembretes de tempos em tempos</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
       <div class="dentro">
         <label class="app"><span>Beber água</span><input type="checkbox" id="agua-on"></label>
         <div class="horas"><label>Das<input type="time" id="agua-ini" value="08:00"></label><label>Até<input type="time" id="agua-fim" value="20:00"></label><label class="inteiro">A cada quantos minutos<input type="number" id="agua-min" min="5" max="240" step="5" value="60"></label></div>
@@ -215,6 +269,7 @@
         <button id="salvar-lembretes" class="botao pri largo">Salvar lembretes</button>
       </div>
     </details>
+    <h3>Ajustes</h3>
     <details name="r">
       <summary><svg class="i"><use href="#i-meta"/></svg><span>Meta e perfil<small id="r-meta">8.000 passos por dia</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
       <div class="dentro">
@@ -238,7 +293,8 @@
     <details name="r">
       <summary><svg class="i"><use href="#i-ajuste"/></svg><span>Conexão e suporte<small id="versao"></small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
       <div class="dentro">
-        <div class="par"><button id="hora" class="botao">Acertar a hora</button><button id="copiar" class="botao">Copiar registro</button></div>
+        <button id="atualizar" class="botao largo">Ler o relógio agora</button>
+        <div class="par" style="margin-top:10px"><button id="hora" class="botao">Acertar a hora</button><button id="copiar" class="botao">Copiar registro</button></div>
         <button id="sair" class="botao largo" style="margin-top:10px">Esquecer este relógio</button>
         <p class="fraco">Os dados ficam só neste celular. O app não usa internet.</p>
         <div id="log"></div>
@@ -255,7 +311,7 @@
   <button data-tela="relogio"><svg class="i"><use href="#i-relogio"/></svg>Relógio</button>
 </nav>
 <script>
-const NOMES = { 0x3e: 'FIRMWARE', 0x43: 'HORA', 0x48: 'BATERIA', 0x41: 'PERFIL', 0x49: 'META', 0x4b: 'HISTORICO', 0x4f: 'SONO', 0x56: 'LEMBRETE LEVANTAR', 0x57: 'LEMBRETE AGUA', 0x64: 'BOTAO', 0x6c: 'QR', 0x6d: 'QR', 0x6f: 'LIGACAO', 0x65: 'MUSICA', 0x51: 'PASSOS', 0x5c: 'BATIMENTO MEDIDO', 0x5d: 'PRESSAO MEDIDA', 0x5e: 'OXIGENIO MEDIDO', 0x62: 'MEDICAO AUTOMATICA', 0x5f: 'BATIMENTOS DO DIA', 0x60: 'OXIGENIO DO DIA', 0x69: 'RESUMO DO DIA', 0x6b: 'PRESSAO DO DIA' };
+const NOMES = { 0x3e: 'FIRMWARE', 0x43: 'HORA', 0x48: 'BATERIA', 0x41: 'PERFIL', 0x49: 'META', 0x4b: 'HISTORICO', 0x4f: 'SONO', 0x56: 'LEMBRETE LEVANTAR', 0x57: 'LEMBRETE AGUA', 0x64: 'BOTAO', 0x6c: 'QR', 0x6d: 'QR', 0x6f: 'LIGACAO', 0x65: 'MUSICA', 0x51: 'PASSOS', 0x5a: 'ALARMES', 0x00: 'ACHAR RELOGIO', 0x5c: 'BATIMENTO MEDIDO', 0x5d: 'PRESSAO MEDIDA', 0x5e: 'OXIGENIO MEDIDO', 0x62: 'MEDICAO AUTOMATICA', 0x5f: 'BATIMENTOS DO DIA', 0x60: 'OXIGENIO DO DIA', 0x69: 'RESUMO DO DIA', 0x6b: 'PRESSAO DO DIA' };
 const LEITURAS = [[0x48, 0], [0x51, 0], [0x69, 0], [0x5f, 0]];
 // Sono e historico mudam pouco: so uma vez por conexao. No sono, o numero e o dia da semana.
 const LEITURAS_RARAS = [[0x4b, 0], ...[0, 1, 2, 3, 4, 5, 6].map(d => [0x4f, d])];
@@ -510,6 +566,79 @@ function lerSilencio() {
   const p = [$('dormir').checked ? 'das ' + $('dormir_ini').value + ' às ' + $('dormir_fim').value : '', $('trabalho').checked ? 'das ' + $('trabalho_ini').value + ' às ' + $('trabalho_fim').value : ''].filter(Boolean).join(' e ');
   $('r-silencio').textContent = p ? p[0].toUpperCase() + p.slice(1) : 'Desligado';
 }
+const novo = (tag, texto, classe) => { const e = document.createElement(tag); if (texto) e.textContent = texto; if (classe) e.className = classe; return e; };
+const horaDe = m => dois(Math.floor(m / 60)) + ':' + dois(m % 60);
+// "hoje", "amanha" ou "todo dia"
+const quandoE = o => o.todoDia ? 'todo dia' : new Date(o.quando).toDateString() === new Date().toDateString() ? 'hoje' : 'amanhã';
+function itens(id, lista, titulo, detalhe, apagar) {
+  $(id).textContent = '';
+  for (const o of lista.sort((a, b) => a.quando - b.quando)) {
+    const li = novo('li'), t = novo('span', titulo(o)), b = novo('button', 'Apagar');
+    t.append(novo('small', detalhe(o)));
+    b.setAttribute('aria-label', 'Apagar ' + titulo(o));
+    b.onclick = () => apagar(o);
+    li.append(t, b); $(id).append(li);
+  }
+}
+function mostrarLembretes() {
+  const l = JSON.parse(Android.lembretes());
+  itens('lem-lista', l, o => o.texto, o => horaDe(o.minuto) + ', ' + quandoE(o), o => { Android.apagarLembrete(String(o.id)); mostrarLembretes(); status('Lembrete apagado.'); });
+  $('r-rapido').textContent = l.length ? 'Próximo: ' + horaDe(l[0].minuto) + ', ' + l[0].texto : 'Escreva e receba no pulso';
+}
+function mostrarAlarmes() {
+  const l = JSON.parse(Android.alarmes()), t = Number(Android.alarmeDoCelular());
+  $('al-proximo').textContent = t ? 'Próximo: ' + new Date(t).toLocaleString('pt-BR', { weekday: 'long', hour: '2-digit', minute: '2-digit' }) : 'Nenhum alarme ligado no celular';
+  itens('al-lista', l, o => horaDe(o.minuto), o => quandoE(o), o => { Android.apagarAlarme(String(o.id)); mostrarAlarmes(); status('Alarme apagado.'); });
+  const n = l.length + ($('alarmecelular').checked && t ? 1 : 0);
+  $('r-alarmes').textContent = n ? n + (n === 1 ? ' ligado' : ' ligados') : 'Vibram no pulso, mesmo sem o celular';
+}
+function mostrarLimites() {
+  const s = JSON.parse(Android.limites());
+  $('sem-uso').hidden = s.acesso;
+  $('limites').textContent = '';
+  for (const a of s.acesso ? s.apps : []) {
+    const l = novo('label', '', 'app'), im = novo('img'), t = novo('span', a.nome), c = novo('select');
+    im.alt = ''; im.src = icones[a.pacote] = icones[a.pacote] || Android.icone(a.pacote);
+    t.append(novo('small', (a.uso < 60 ? a.uso + ' min' : horas(a.uso)) + ' hoje'));
+    for (const m of [0, 15, 30, 45, 60, 90, 120, 180]) { const o = novo('option', !m ? 'Sem limite' : m < 60 ? m + ' min' : horas(m).replace('h00', 'h')); o.value = m; c.append(o); }
+    c.value = a.limite;
+    c.onchange = () => { Android.definirLimite(a.pacote, Number(c.value)); status(Number(c.value) ? 'Limite de ' + a.nome + ' salvo.' : a.nome + ' sem limite.'); resumoLimites(); };
+    l.append(im, t, c); $('limites').append(l);
+  }
+  resumoLimites();
+}
+function resumoLimites() {
+  const n = [...document.querySelectorAll('#limites select')].filter(c => Number(c.value)).length;
+  $('r-limites').textContent = n ? n + (n === 1 ? ' app com limite' : ' apps com limite') : 'Vibra quando você passar do tempo';
+}
+$('lem-criar').onclick = () => {
+  const t = $('lem-texto').value.trim();
+  if (!t || !$('lem-hora').value) { status(t ? 'Escolha o horário.' : 'Escreva o que você quer lembrar.'); return; }
+  if (!Android.criarLembrete(t, $('lem-hora').value, $('lem-dia').checked)) { status('Não consegui criar o lembrete. Confira o horário.'); return; }
+  const l = JSON.parse(Android.lembretes()).at(-1);
+  status('Lembrete criado para ' + (l.todoDia ? 'todo dia' : quandoE(l)) + ' às ' + horaDe(l.minuto) + '.');
+  $('lem-texto').value = ''; $('lem-dia').checked = false; mostrarLembretes();
+};
+$('al-criar').onclick = () => {
+  if (!$('al-hora').value) { status('Escolha o horário.'); return; }
+  if (!pronto()) return;
+  const ok = Android.criarAlarme($('al-hora').value, $('al-dia').checked);
+  status(ok ? 'Alarme gravado no relógio.' : 'O relógio aceita até 3 alarmes daqui. Apague um para criar outro.');
+  mostrarAlarmes();
+};
+$('uso').onclick = () => Android.abrirUso();
+$('contato').onclick = () => Android.escolherContato();
+$('lembrar-atalho').onclick = () => { abrir('relogio'); $('s-lembretes').open = true; $('s-lembretes').scrollIntoView({ block: 'center' }); $('lem-texto').focus(); };
+let achando = 0;
+$('achar').onclick = () => {
+  if (!achando && !pronto()) return;
+  clearTimeout(achando);
+  const liga = !achando;
+  enviar(montar(0x00, 2, liga ? [1, 1] : [0, 0]));
+  achando = liga ? setTimeout(() => $('achar').click(), 20000) : 0;
+  $('achar').classList.toggle('ativa', liga);
+  $('r-achar').textContent = liga ? 'Vibrando. Toque para parar' : 'Faz ele vibrar';
+};
 const TITULOS = { hoje: 'Pulso', semana: 'Semana', avisos: 'Avisos', relogio: 'Relógio' };
 function abrir(tela) {
   for (const b of document.querySelectorAll('nav button')) {
@@ -519,10 +648,16 @@ function abrir(tela) {
   }
   $('titulo').textContent = TITULOS[tela];
   if (tela === 'avisos') mostrarApps();
+  if (tela === 'relogio' && !$('s-limites').hidden) mostrarLimites();
   scrollTo(0, 0);
 }
 for (const b of document.querySelectorAll('nav button')) b.onclick = () => abrir(b.dataset.tela);
 window.nativo = {
+  contato(nome) {
+    const l = $('contatos').value.split(',').map(x => x.trim()).filter(Boolean);
+    if (!l.includes(nome)) l.push(nome);
+    $('contatos').value = l.join(', '); $('contatos').onchange();
+  },
   // Botao voltar do Android: primeiro volta para Hoje, depois fecha.
   voltar() { if (!$('t-hoje').hidden) return false; abrir('hoje'); return true; },
   estado: mostrarEstado,
@@ -544,21 +679,23 @@ window.nativo = {
     $('versao').textContent = 'Versão ' + s.versao + (s.temNotificacoes ? '' : ' leve');
     $('semgrupos').checked = s.semgrupos;
     $('musica').checked = s.musica;
-    for (const op of ['ligacoes', 'semvalor', 'dormir', 'trabalho', 'sabado']) $(op).checked = s[op];
+    for (const op of ['ligacoes', 'juntar', 'alarmecelular', 'semvalor', 'dormir', 'trabalho', 'sabado']) $(op).checked = s[op];
     for (const h of [...HORAS, 'contatos']) if (s[h] && document.activeElement !== $(h)) $(h).value = s[h];
     $('s-silencio').hidden = !s.temNotificacoes;
-    $('l-valor').hidden = $('l-ligacoes').hidden = !s.temNotificacoes;
+    $('l-valor').hidden = $('l-ligacoes').hidden = $('l-juntar').hidden = $('s-limites').hidden = !s.temNotificacoes;
     $('s-musica').hidden = !s.temNotificacoes;
     $('tocando').textContent = s.tocando ? s.tocando : 'Nada tocando agora';
     $('l-grupos').hidden = !s.temNotificacoes;
     $('sem-acesso').hidden = s.acesso || !s.temNotificacoes;
     $('leve').hidden = s.temNotificacoes;
     lerSilencio();
+    mostrarLembretes(); mostrarAlarmes();
+    if (!$('t-relogio').hidden && s.temNotificacoes) mostrarLimites();
     apps = s.temNotificacoes ? s.apps : [];
     if (!$('t-avisos').hidden) mostrarApps();
   }
 };
-for (const op of ['semgrupos', 'ligacoes', 'musica', 'semvalor', 'dormir', 'trabalho', 'sabado']) $(op).onchange = () => { Android.ligarOpcao(op, $(op).checked); lerSilencio(); };
+for (const op of ['semgrupos', 'ligacoes', 'juntar', 'alarmecelular', 'musica', 'semvalor', 'dormir', 'trabalho', 'sabado']) $(op).onchange = () => { Android.ligarOpcao(op, $(op).checked); lerSilencio(); if (op === 'alarmecelular') mostrarAlarmes(); };
 
 // Ajustes: ficam guardados no celular e vao para o relogio so quando voce salva.
 const CAMPOS = ['agua-on', 'agua-min', 'agua-ini', 'agua-fim', 'mexer-on', 'mexer-min', 'mexer-ini', 'mexer-fim', 'meta', 'altura', 'peso', 'nasc', 'sexo', 'qr', 'qr-lugar'];
