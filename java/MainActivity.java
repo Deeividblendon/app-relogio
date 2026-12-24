@@ -15,15 +15,20 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
+import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -42,10 +47,10 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        getWindow().setStatusBarColor(Color.rgb(16, 20, 24));
-        getWindow().setNavigationBarColor(Color.rgb(16, 20, 24));
+        getWindow().setStatusBarColor(Color.BLACK);
+        getWindow().setNavigationBarColor(Color.BLACK);
         web = new WebView(this);
-        web.setBackgroundColor(Color.rgb(16, 20, 24));
+        web.setBackgroundColor(Color.BLACK);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true); // guarda historico e ajustes no proprio celular
         web.addJavascriptInterface(new Ponte(), "Android");
@@ -77,6 +82,14 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
         main.removeCallbacksAndMessages(null);
         web.destroy();
         super.onDestroy();
+    }
+
+    /** Primeiro volta para a aba Hoje. Se ja estiver nela, sai do app. */
+    @Override
+    public void onBackPressed() {
+        web.evaluateJavascript("nativo.voltar()", r -> {
+            if (!"true".equals(r)) moveTaskToBack(true);
+        });
     }
 
     @Override
@@ -205,7 +218,7 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
                 JSONArray apps = new JSONArray();
                 for (Map.Entry<String, Object[]> e : Apps.TODOS.entrySet()) {
                     if (!instalado(e.getKey())) continue;
-                    apps.put(new JSONObject().put("pacote", e.getKey()).put("nome", e.getValue()[0])
+                    apps.put(new JSONObject().put("pacote", e.getKey()).put("nome", e.getValue()[0]).put("regra", Apps.regra(e.getKey()) == null ? "" : Apps.regra(e.getKey()))
                             .put("ligado", Apps.ligado(MainActivity.this, e.getKey())));
                 }
                 o.put("apps", apps);
@@ -213,6 +226,23 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
                 throw new IllegalStateException(e);
             }
             return o.toString();
+        }
+
+        /** Icone do app como imagem, para a lista de avisos. */
+        @JavascriptInterface
+        public String icone(String pacote) {
+            if (!Apps.TODOS.containsKey(pacote)) return "";
+            try {
+                Drawable d = getPackageManager().getApplicationIcon(pacote);
+                Bitmap b = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888);
+                d.setBounds(0, 0, 96, 96);
+                d.draw(new Canvas(b));
+                ByteArrayOutputStream o = new ByteArrayOutputStream();
+                b.compress(Bitmap.CompressFormat.PNG, 100, o);
+                return "data:image/png;base64," + Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP);
+            } catch (PackageManager.NameNotFoundException e) {
+                return "";
+            }
         }
 
         private boolean instalado(String pacote) {
@@ -257,7 +287,7 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
         @JavascriptInterface
         public void testarNotificacao() {
             RelogioService s = RelogioService.atual;
-            if (s != null) s.enviar(Quadros.notificacao(11, "Meu relógio",
+            if (s != null) s.enviar(Quadros.notificacao(11, "Pulso",
                     "Notificação de teste. Funcionou!"));
         }
 

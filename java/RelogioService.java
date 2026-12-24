@@ -132,8 +132,8 @@ public class RelogioService extends Service {
     private Notification aviso() {
         PendingIntent abrir = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, CANAL)
-                .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
-                .setContentTitle("Meu relógio")
+                .setSmallIcon(R.drawable.icone_aviso)
+                .setContentTitle("Pulso")
                 .setContentText(texto)
                 .setContentIntent(abrir)
                 .setOngoing(true)
