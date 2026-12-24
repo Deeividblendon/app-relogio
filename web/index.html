@@ -105,10 +105,22 @@
   </details>
 
   <details>
-    <summary>Testar botão do relógio</summary>
-    <p class="fraco">Abre o modo câmera no relógio. Toque no botão de foto dele e veja se o número sobe aqui. Nenhuma foto é tirada.</p>
-    <div class="principal"><b id="toques">0</b><span class="fraco">toques recebidos</span></div>
-    <div class="dupla"><button id="botao-abrir" disabled>Começar</button><button id="botao-fechar" disabled>Terminar</button></div>
+    <summary>Foto pelo relógio</summary>
+    <p class="fraco">Abre a câmera deste app. Apoie o celular e dispare pelo botão de foto do relógio. As fotos vão para a Galeria.</p>
+    <div class="dupla"><button id="camera">Abrir câmera</button></div>
+  </details>
+
+  <details>
+    <summary>QR no relógio</summary>
+    <p class="fraco">Pix: no app do banco, gere um QR sem valor e cole aqui o código "copia e cola". Também aceita um link, como o do seu Instagram.</p>
+    <label class="campo">Código Pix ou link<input type="text" id="qr" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label class="app">Lugar no relógio<select id="qr-lugar">
+      <option value="109-0">Receber 1</option><option value="109-1">Receber 2</option><option value="109-2">Receber 3</option>
+      <option value="108-0">Contato 1</option><option value="108-1">Contato 2</option><option value="108-2">Contato 3</option>
+      <option value="108-3">Contato 4</option><option value="108-4">Contato 5</option><option value="108-5">Contato 6</option>
+    </select></label>
+    <div class="dupla"><button id="salvar-qr" disabled>Enviar ao relógio</button></div>
+    <p class="fraco">Antes de usar com um cliente, leia o QR do relógio com outro celular e confira o seu nome.</p>
   </details>
 
   <details id="s-musica">
@@ -141,9 +153,9 @@
   <div id="apps"></div>
   <p class="fraco">Bancos avisam só quando entra dinheiro. A 99 avisa a cada etapa da corrida. O Duolingo avisa uma vez por dia.</p>
   <p id="leve" class="fraco" hidden>Esta é a versão leve, que não lê as notificações do celular. O teste abaixo mostra se o relógio aceita mensagens do app.</p>
+  <label id="l-ligacoes" class="app">Ligações (telefone e WhatsApp)<input type="checkbox" id="ligacoes"></label>
   <label id="l-grupos" class="app">Silenciar grupos<input type="checkbox" id="semgrupos"></label>
   <label id="l-valor" class="app">Esconder o valor do Pix<input type="checkbox" id="semvalor"></label>
-  <label class="app">Mensagens longas (em teste)<input type="checkbox" id="longas"></label>
   <div class="dupla"><button id="testar" disabled>Enviar teste</button></div>
 
   <details>
@@ -153,17 +165,17 @@
   </details>
 </main>
 <script>
-const NOMES = { 0x3e: 'FIRMWARE', 0x43: 'HORA', 0x48: 'BATERIA', 0x41: 'PERFIL', 0x49: 'META', 0x4b: 'HISTORICO', 0x4f: 'SONO', 0x56: 'LEMBRETE LEVANTAR', 0x57: 'LEMBRETE AGUA', 0x64: 'BOTAO', 0x65: 'MUSICA', 0x51: 'PASSOS', 0x5c: 'BATIMENTO MEDIDO', 0x5d: 'PRESSAO MEDIDA', 0x5e: 'OXIGENIO MEDIDO', 0x62: 'MEDICAO AUTOMATICA', 0x5f: 'BATIMENTOS DO DIA', 0x60: 'OXIGENIO DO DIA', 0x69: 'RESUMO DO DIA', 0x6b: 'PRESSAO DO DIA' };
+const NOMES = { 0x3e: 'FIRMWARE', 0x43: 'HORA', 0x48: 'BATERIA', 0x41: 'PERFIL', 0x49: 'META', 0x4b: 'HISTORICO', 0x4f: 'SONO', 0x56: 'LEMBRETE LEVANTAR', 0x57: 'LEMBRETE AGUA', 0x64: 'BOTAO', 0x6c: 'QR', 0x6d: 'QR', 0x6f: 'LIGACAO', 0x65: 'MUSICA', 0x51: 'PASSOS', 0x5c: 'BATIMENTO MEDIDO', 0x5d: 'PRESSAO MEDIDA', 0x5e: 'OXIGENIO MEDIDO', 0x62: 'MEDICAO AUTOMATICA', 0x5f: 'BATIMENTOS DO DIA', 0x60: 'OXIGENIO DO DIA', 0x69: 'RESUMO DO DIA', 0x6b: 'PRESSAO DO DIA' };
 const LEITURAS = [[0x48, 0], [0x51, 0], [0x69, 0], [0x5f, 0]];
 // Sono e historico mudam pouco: so uma vez por conexao. No sono, o numero e o dia da semana.
 const LEITURAS_RARAS = [[0x4b, 0], ...[0, 1, 2, 3, 4, 5, 6].map(d => [0x4f, d])];
-const BOTOES = ['atualizar', 'hora', 'ligar', 'desligar', 'testar', 'salvar-lembretes', 'salvar-meta', 'salvar-perfil', 'botao-abrir', 'botao-fechar'];
+const BOTOES = ['atualizar', 'hora', 'ligar', 'desligar', 'testar', 'salvar-lembretes', 'salvar-meta', 'salvar-perfil', 'salvar-qr'];
 const $ = id => document.getElementById(id);
 const hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join(' ');
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const u32 = (d, i) => (d[i] | d[i + 1] << 8 | d[i + 2] << 16 | d[i + 3] << 24) >>> 0;
 const num = (n, casas = 0) => n.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
-let linhas = [], escrita = false, resto = [], ocupado = false, ultima = '', raras = false, bpmVivo = null, toques = 0;
+let linhas = [], escrita = false, resto = [], ocupado = false, ultima = '', raras = false, bpmVivo = null;
 
 function log(t) {
   linhas.push(new Date().toLocaleTimeString('pt-BR') + '  ' + t);
@@ -262,7 +274,7 @@ function tratar(cmd, d) {
     if (d[14] && d[15]) valor('pa', d[14] + '/' + d[15]);
   }
   if (cmd === 0x5c && d[0]) { bpmVivo = { y: d[0], quando: new Date() }; mostrarBpm(d[0], bpmVivo.quando); }
-  if (cmd === 0x64 && d[0] === 1) { $('toques').textContent = ++toques; }
+  if ((cmd === 0x6c || cmd === 0x6d) && d.length === 1) status(d[0] === 1 ? 'O relógio aceitou o QR. Procure a tela de QR nele.' : 'O relógio recusou o QR. Tente outro lugar.');
   if (cmd === 0x4b) dias7(d);
   if (cmd === 0x5f && d.length >= 48) desenhar(d.slice(-48));
 }
@@ -360,12 +372,11 @@ window.nativo = {
     $('conectar').textContent = s.salvo ? 'Trocar de relógio' : 'Procurar relógio';
     $('versao').textContent = 'Versão ' + s.versao + (s.temNotificacoes ? '' : ' leve');
     $('semgrupos').checked = s.semgrupos;
-    $('longas').checked = s.longas;
     $('musica').checked = s.musica;
-    for (const op of ['semvalor', 'dormir', 'trabalho', 'sabado']) $(op).checked = s[op];
+    for (const op of ['ligacoes', 'semvalor', 'dormir', 'trabalho', 'sabado']) $(op).checked = s[op];
     for (const h of [...HORAS, 'contatos']) if (s[h] && document.activeElement !== $(h)) $(h).value = s[h];
     $('s-silencio').hidden = !s.temNotificacoes;
-    $('l-valor').hidden = !s.temNotificacoes;
+    $('l-valor').hidden = $('l-ligacoes').hidden = !s.temNotificacoes;
     $('s-musica').hidden = !s.temNotificacoes;
     $('tocando').textContent = s.tocando ? 'Agora: ' + s.tocando : 'Nada tocando agora.';
     $('l-grupos').hidden = !s.temNotificacoes;
@@ -381,10 +392,10 @@ window.nativo = {
     }
   }
 };
-for (const op of ['semgrupos', 'longas', 'musica', 'semvalor', 'dormir', 'trabalho', 'sabado']) $(op).onchange = () => Android.ligarOpcao(op, $(op).checked);
+for (const op of ['semgrupos', 'ligacoes', 'musica', 'semvalor', 'dormir', 'trabalho', 'sabado']) $(op).onchange = () => Android.ligarOpcao(op, $(op).checked);
 
 // Ajustes: ficam guardados no celular e vao para o relogio so quando voce salva.
-const CAMPOS = ['agua-on', 'agua-min', 'agua-ini', 'agua-fim', 'mexer-on', 'mexer-min', 'mexer-ini', 'mexer-fim', 'meta', 'altura', 'peso', 'nasc', 'sexo'];
+const CAMPOS = ['agua-on', 'agua-min', 'agua-ini', 'agua-fim', 'mexer-on', 'mexer-min', 'mexer-ini', 'mexer-fim', 'meta', 'altura', 'peso', 'nasc', 'sexo', 'qr', 'qr-lugar'];
 try {
   const a = JSON.parse(localStorage.getItem('ajustes')) || {};
   for (const c of CAMPOS) if (c in a) $(c)[$(c).type === 'checkbox' ? 'checked' : 'value'] = a[c];
@@ -421,8 +432,27 @@ $('salvar-perfil').onclick = () => {
   // sexo, altura, peso, idade, dia, mes, ano (2 bytes), tom de pele (0 = padrao)
   comando('salvar-perfil', montar(0x41, 2, [Number($('sexo').value), alt, peso, idade, n[2], n[1], n[0] & 255, n[0] >>> 8, 0]), 'Perfil enviado ao relógio.');
 };
-$('botao-abrir').onclick = () => { toques = 0; $('toques').textContent = 0; comando('botao-abrir', montar(0x64, 2, [2]), 'Toque no botão de foto do relógio.'); };
-$('botao-fechar').onclick = () => comando('botao-fechar', montar(0x64, 2, [0]), 'Teste encerrado.');
+$('camera').onclick = () => Android.abrirCamera();
+// Codigo Pix: confere o digito verificador (CRC16) e recusa o que vale uma vez so.
+function erroPix(t) {
+  if (!t.startsWith('000201')) return null;
+  let c = 0xffff;
+  for (const b of new TextEncoder().encode(t.slice(0, -4))) {
+    c ^= b << 8;
+    for (let i = 0; i < 8; i++) c = (c & 0x8000 ? c << 1 ^ 0x1021 : c << 1) & 0xffff;
+  }
+  if (t.slice(-8, -4) !== '6304' || t.slice(-4).toUpperCase() !== c.toString(16).toUpperCase().padStart(4, '0')) return 'O código Pix está incompleto. Copie de novo no banco.';
+  if (t.startsWith('000201010212')) return 'Este código Pix pode valer uma vez só. Gere no banco um QR fixo, sem valor.';
+  return null;
+}
+$('salvar-qr').onclick = async () => {
+  const t = $('qr').value.trim(), d = [...new TextEncoder().encode(t)];
+  const erro = !t ? 'Cole o código Pix ou o link.' : erroPix(t) || (d.length > 230 ? 'O texto passou do limite de 230 letras do relógio.' : null);
+  if (erro) { status(erro); return; }
+  gravarAjustes();
+  const [cmd, lugar] = $('qr-lugar').value.split('-').map(Number);
+  await comando('salvar-qr', montar(cmd, 2, [lugar, ...d]), 'QR enviado. Procure a tela de QR no relógio.');
+};
 desenharSemana();
 $('conectar').onclick = () => { $('lista').textContent = ''; Android.procurar(); };
 $('acesso').onclick = () => Android.abrirAcesso();
