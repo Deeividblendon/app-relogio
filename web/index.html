@@ -109,6 +109,26 @@
     <div class="dupla"><button id="botao-abrir" disabled>Começar</button><button id="botao-fechar" disabled>Terminar</button></div>
   </details>
 
+  <details id="s-musica">
+    <summary>Spotify no relógio</summary>
+    <p class="fraco">Mostra a música na tela de música do relógio e usa os botões dele. Não precisa de login nem internet.</p>
+    <label class="app">Conectar ao Spotify<input type="checkbox" id="musica"></label>
+    <p id="tocando" class="fraco"></p>
+    <div class="dupla"><button id="testar-musica" disabled>Enviar música de teste</button></div>
+    <label class="app">Formato 2 (se o nome sair estranho)<input type="checkbox" id="musicatamanho"></label>
+    <h2>Ensinar os botões</h2>
+    <p class="fraco">Abra a tela de música no relógio. Toque em uma ação aqui e depois no botão dela no relógio.</p>
+    <div class="dupla">
+      <button data-ensinar="play" id="en-play" disabled>Tocar e pausar</button>
+      <button data-ensinar="proxima" id="en-proxima" disabled>Próxima</button>
+      <button data-ensinar="anterior" id="en-anterior" disabled>Anterior</button>
+      <button data-ensinar="mais" id="en-mais" disabled>Volume +</button>
+      <button data-ensinar="menos" id="en-menos" disabled>Volume -</button>
+      <button id="esquecer-botoes">Esquecer botões</button>
+    </div>
+    <p id="ensino" class="fraco" role="status"></p>
+  </details>
+
   <h2>Notificações no relógio</h2>
   <div id="sem-acesso">
     <p class="fraco">Falta liberar a leitura de notificações. Se o Android bloquear, abra as informações do app, toque nos três pontos e em "Permitir configurações restritas".</p>
@@ -127,11 +147,11 @@
   </details>
 </main>
 <script>
-const NOMES = { 0x3e: 'FIRMWARE', 0x43: 'HORA', 0x48: 'BATERIA', 0x41: 'PERFIL', 0x49: 'META', 0x4b: 'HISTORICO', 0x4f: 'SONO', 0x56: 'LEMBRETE LEVANTAR', 0x57: 'LEMBRETE AGUA', 0x64: 'BOTAO', 0x51: 'PASSOS', 0x5c: 'BATIMENTO MEDIDO', 0x5d: 'PRESSAO MEDIDA', 0x5e: 'OXIGENIO MEDIDO', 0x62: 'MEDICAO AUTOMATICA', 0x5f: 'BATIMENTOS DO DIA', 0x60: 'OXIGENIO DO DIA', 0x69: 'RESUMO DO DIA', 0x6b: 'PRESSAO DO DIA' };
+const NOMES = { 0x3e: 'FIRMWARE', 0x43: 'HORA', 0x48: 'BATERIA', 0x41: 'PERFIL', 0x49: 'META', 0x4b: 'HISTORICO', 0x4f: 'SONO', 0x56: 'LEMBRETE LEVANTAR', 0x57: 'LEMBRETE AGUA', 0x64: 'BOTAO', 0x65: 'MUSICA', 0x51: 'PASSOS', 0x5c: 'BATIMENTO MEDIDO', 0x5d: 'PRESSAO MEDIDA', 0x5e: 'OXIGENIO MEDIDO', 0x62: 'MEDICAO AUTOMATICA', 0x5f: 'BATIMENTOS DO DIA', 0x60: 'OXIGENIO DO DIA', 0x69: 'RESUMO DO DIA', 0x6b: 'PRESSAO DO DIA' };
 const LEITURAS = [[0x48, 0], [0x51, 0], [0x69, 0], [0x5f, 0]];
 // Sono e historico mudam pouco: so uma vez por conexao. No sono, o numero e o dia da semana.
 const LEITURAS_RARAS = [[0x4b, 0], ...[0, 1, 2, 3, 4, 5, 6].map(d => [0x4f, d])];
-const BOTOES = ['atualizar', 'hora', 'ligar', 'desligar', 'testar', 'salvar-lembretes', 'salvar-meta', 'salvar-perfil', 'botao-abrir', 'botao-fechar'];
+const BOTOES = ['atualizar', 'hora', 'ligar', 'desligar', 'testar', 'salvar-lembretes', 'salvar-meta', 'salvar-perfil', 'botao-abrir', 'botao-fechar', 'testar-musica', 'en-play', 'en-proxima', 'en-anterior', 'en-mais', 'en-menos'];
 const $ = id => document.getElementById(id);
 const hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join(' ');
 const espera = ms => new Promise(r => setTimeout(r, ms));
@@ -326,6 +346,10 @@ window.nativo = {
     b.onclick = () => { $('lista').textContent = ''; Android.escolher(endereco); };
     $('lista').append(b);
   },
+  aprendeu(acao) {
+    nativo.sincronizar();
+    $('ensino').textContent = 'Aprendido: ' + $('en-' + acao).textContent + '. ' + $('ensino').textContent;
+  },
   sincronizar() {
     const s = JSON.parse(Android.situacao());
     mostrarEstado(s.texto, s.conectado);
@@ -334,6 +358,11 @@ window.nativo = {
     $('versao').textContent = 'Versão ' + s.versao + (s.temNotificacoes ? '' : ' leve');
     $('semgrupos').checked = s.semgrupos;
     $('longas').checked = s.longas;
+    $('musica').checked = s.musica;
+    $('musicatamanho').checked = s.musicatamanho;
+    $('s-musica').hidden = !s.temNotificacoes;
+    $('tocando').textContent = s.tocando ? 'Agora: ' + s.tocando : 'Nada tocando no Spotify agora.';
+    $('ensino').textContent = s.botoes ? s.botoes + (s.botoes === 1 ? ' botão ensinado.' : ' botões ensinados.') : 'Nenhum botão ensinado ainda.';
     $('l-grupos').hidden = !s.temNotificacoes;
     $('sem-acesso').hidden = s.acesso || !s.temNotificacoes;
     $('leve').hidden = s.temNotificacoes;
@@ -347,7 +376,7 @@ window.nativo = {
     }
   }
 };
-for (const op of ['semgrupos', 'longas']) $(op).onchange = () => Android.ligarOpcao(op, $(op).checked);
+for (const op of ['semgrupos', 'longas', 'musica', 'musicatamanho']) $(op).onchange = () => Android.ligarOpcao(op, $(op).checked);
 
 // Ajustes: ficam guardados no celular e vao para o relogio so quando voce salva.
 const CAMPOS = ['agua-on', 'agua-min', 'agua-ini', 'agua-fim', 'mexer-on', 'mexer-min', 'mexer-ini', 'mexer-fim', 'meta', 'altura', 'peso', 'nasc', 'sexo'];
@@ -393,6 +422,12 @@ desenharSemana();
 $('conectar').onclick = () => { $('lista').textContent = ''; Android.procurar(); };
 $('acesso').onclick = () => Android.abrirAcesso();
 $('info').onclick = () => Android.abrirInfo();
+$('testar-musica').onclick = () => { Android.testarMusica(); status('Música de teste enviada. Abra a tela de música do relógio.'); };
+$('esquecer-botoes').onclick = () => { Android.esquecerBotoes(); nativo.sincronizar(); };
+for (const b of document.querySelectorAll('[data-ensinar]')) b.onclick = () => {
+  Android.ensinar(b.dataset.ensinar);
+  $('ensino').textContent = 'Agora toque em "' + b.textContent + '" no relógio.';
+};
 $('testar').onclick = () => { Android.testarNotificacao(); status('Teste enviado. Olhe o relógio.'); };
 setInterval(() => { if (!document.hidden) lerTudo(); }, 60000);
 $('atualizar').onclick = lerTudo;
