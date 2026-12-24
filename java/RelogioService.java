@@ -37,6 +37,7 @@ public class RelogioService extends Service {
     interface Ouvinte {
         void estado(String texto, boolean conectado);
         void recebido(byte[] b);
+        void aprendeu(String acao);
     }
 
     static volatile RelogioService atual;
@@ -47,6 +48,12 @@ public class RelogioService extends Service {
         ouvinte = o;
         RelogioService s = atual;
         if (s != null) s.main.post(s::ajustarConsumo);
+    }
+
+    /** Chamado quando a musica comeca ou para, para ligar ou desligar os avisos do relogio. */
+    static void revisar() {
+        RelogioService s = atual;
+        if (s != null) s.main.post(s::proximo);
     }
 
     static Ouvinte tela() {
@@ -287,6 +294,7 @@ public class RelogioService extends Service {
                 enviar(Quadros.montar(0x67, Quadros.GRAVAR, new byte[] {2})); // celular Android
                 mudar("Conectado");
                 ajustarConsumo();
+                if (Musica.atual != null) Musica.atual.reenviar();
             });
         }
 
@@ -303,7 +311,11 @@ public class RelogioService extends Service {
         public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c) {
             byte[] b = c.getValue().clone();
             main.post(() -> {
-                if (g == gatt && ouvinte != null) ouvinte.recebido(b);
+                if (g != gatt) return;
+                String nova = Musica.receber(RelogioService.this, b);
+                if (ouvinte == null) return;
+                ouvinte.recebido(b);
+                if (nova != null) ouvinte.aprendeu(nova);
             });
         }
     };
@@ -320,7 +332,7 @@ public class RelogioService extends Service {
 
     private void proximo() {
         if (escrevendo || escrita == null) return;
-        boolean quer = ouvinte != null;
+        boolean quer = ouvinte != null || Musica.precisaAvisos(this);
         if (quer != avisosLigados) {
             BluetoothGattDescriptor d = gatt.getService(SERVICO).getCharacteristic(AVISO).getDescriptor(CCCD);
             d.setValue(quer ? BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE : BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE);

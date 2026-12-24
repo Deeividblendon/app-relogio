@@ -17,6 +17,22 @@ public class NotificacaoService extends NotificationListenerService {
     };
 
     @Override
+    public void onListenerConnected() {
+        if (Musica.atual == null) new Musica(this);
+    }
+
+    @Override
+    public void onListenerDisconnected() {
+        if (Musica.atual != null) Musica.atual.encerrar();
+    }
+
+    @Override
+    public void onDestroy() {
+        if (Musica.atual != null) Musica.atual.encerrar();
+        super.onDestroy();
+    }
+
+    @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
         if (!Apps.ligado(this, sbn.getPackageName()) || sbn.isOngoing()) return;
         Notification n = sbn.getNotification();

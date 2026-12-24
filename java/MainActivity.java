@@ -24,6 +24,7 @@ import android.provider.Settings;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.json.JSONArray;
@@ -85,6 +86,11 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
     @Override
     public void recebido(byte[] b) {
         js("nativo.recebido('" + Quadros.hex(b) + "')");
+    }
+
+    @Override
+    public void aprendeu(String acao) {
+        js("nativo.aprendeu('" + acao + "')");
     }
 
     private void js(String codigo) {
@@ -181,7 +187,7 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
     /** Funcoes que a pagina pode chamar. */
     private class Ponte {
         private static final String TESTE_LONGO = "Teste de mensagem longa. Se o relogio aceitar mais texto, voce consegue ler "
-                + "esta frase inteira, ate a palavra que fica bem no final, depois de quase duzentas letras. A palavra e: VOLEI";
+                + "esta frase inteira, ate a palavra que fica bem no final, depois de quase duzentas letras. A palavra e: FIM";
 
         @JavascriptInterface
         public String situacao() {
@@ -197,6 +203,10 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
                 o.put("temNotificacoes", temNotificacoes());
                 o.put("versao", versao());
                 o.put("semgrupos", Apps.opcao(MainActivity.this, "semgrupos"));
+                o.put("musica", Apps.opcao(MainActivity.this, "musica"));
+                o.put("musicatamanho", Apps.opcao(MainActivity.this, "musicatamanho"));
+                o.put("tocando", Musica.atual == null ? "" : Musica.atual.agora);
+                o.put("botoes", Musica.botoes(MainActivity.this).size());
                 o.put("longas", Apps.opcao(MainActivity.this, "longas"));
                 o.put("acesso", liberados != null && liberados.contains(meu));
                 JSONArray apps = new JSONArray();
@@ -256,7 +266,29 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
 
         @JavascriptInterface
         public void ligarOpcao(String nome, boolean ligado) {
-            if (nome.equals("semgrupos") || nome.equals("longas")) Apps.prefs(MainActivity.this).edit().putBoolean("op_" + nome, ligado).apply();
+            if (!Arrays.asList("semgrupos", "longas", "musica", "musicatamanho").contains(nome)) return;
+            Apps.prefs(MainActivity.this).edit().putBoolean("op_" + nome, ligado).apply();
+            if (nome.startsWith("musica")) main.post(() -> {
+                if (Musica.atual != null) Musica.atual.reenviar();
+            });
+        }
+
+        @JavascriptInterface
+        public void ensinar(String acao) {
+            boolean vale = Arrays.asList("play", "proxima", "anterior", "mais", "menos").contains(acao);
+            Musica.ensinando = vale ? acao : null;
+        }
+
+        @JavascriptInterface
+        public void esquecerBotoes() {
+            Musica.ensinando = null;
+            Musica.esquecerBotoes(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void testarMusica() {
+            RelogioService s = RelogioService.atual;
+            if (s != null) Musica.mandar(MainActivity.this, s, "Música de teste", "Meu relógio");
         }
 
         @JavascriptInterface
