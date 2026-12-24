@@ -4,6 +4,8 @@ App Android pessoal que conversa por Bluetooth com smartwatches do protocolo NJJ
 
 - Lê passos, distância, calorias, batimentos, oxigênio, pressão, sono e bateria.
 - Repassa ao relógio as notificações dos apps escolhidos.
+- Botões de música do relógio controlam Spotify, YT Music e YouTube.
+- Avisos de Pix recebido, corrida, agenda e lembretes, com horário silencioso.
 - Não pede permissão de internet: os dados ficam no celular.
 
 O APK é gerado pelo GitHub Actions e fica em **Releases**.
