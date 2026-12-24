@@ -3,6 +3,8 @@ package br.com.blendon.relogio;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Contas de tempo, em Java puro, para dar para testar fora do celular. */
 final class Contas {
@@ -63,6 +65,57 @@ final class Contas {
             d[p + 4] = (byte) (a[0] % 60);
         }
         return d;
+    }
+
+    /** Dados de um quadro inteiro do relogio, ou null se veio partido ou com a soma errada. */
+    static int[] dados(byte[] b) {
+        if (b.length < 5 || (b[0] & 0xFF) != 0xBC || b.length != (b[3] & 0xFF) + 5) return null;
+        int[] d = new int[b.length - 5];
+        int soma = 0;
+        for (int i = 0; i < d.length; i++) soma += d[i] = b[4 + i] & 0xFF;
+        return (soma & 0xFF) == (b[b.length - 1] & 0xFF) ? d : null;
+    }
+
+    static long u32(int[] d, int i) {
+        return d[i] | (long) d[i + 1] << 8 | (long) d[i + 2] << 16 | (long) d[i + 3] << 24;
+    }
+
+    /** Minutos dormidos (leve mais profundo), ou 0. */
+    static long sono(int[] d) {
+        if (d.length < 20) return 0;
+        long total = u32(d, 16) - u32(d, 12), min = u32(d, 4) + u32(d, 8);
+        if (total <= 0 || total > 86400) return 0;
+        if (min * 60 > total + 600) { // totais estranhos: soma pelas fases
+            min = 0;
+            for (int i = 20; i + 1 < d.length; i += 2) if (d[i] != 0) min += d[i + 1];
+        }
+        return min;
+    }
+
+    private static final Pattern VALOR = Pattern.compile("R\\$\\s*(\\d{1,3}(?:\\.\\d{3})+|\\d+)(?:,(\\d{2}))?(?!\\d)");
+
+    /** Primeiro valor em reais do texto, em centavos, ou 0. */
+    static long centavos(String texto) {
+        Matcher m = VALOR.matcher(texto.replace('\u00A0', ' '));
+        if (!m.find()) return 0;
+        String inteiro = m.group(1).replace(".", "");
+        if (inteiro.length() > 9) return 0;
+        return Long.parseLong(inteiro) * 100 + (m.group(2) == null ? 0 : Integer.parseInt(m.group(2)));
+    }
+
+    /** Aceita "1990-12-24" e "--12-24", os dois jeitos da agenda de contatos. */
+    static boolean aniversario(String data, int mes, int dia) {
+        if (data == null) return false;
+        Matcher m = Pattern.compile("(?:\\d{4}|-)-(\\d{2})-(\\d{2}).*").matcher(data.trim());
+        return m.matches() && Integer.parseInt(m.group(1)) == mes && Integer.parseInt(m.group(2)) == dia;
+    }
+
+    /** Codigo mundial do tempo para o desenho do relogio. Os numeros do relogio ainda nao foram conferidos. */
+    static int icone(int codigo) {
+        if (codigo <= 1) return 0; // sol
+        if (codigo <= 3) return 1; // nuvens
+        if (codigo <= 48) return 2; // neblina
+        return codigo >= 95 ? 4 : 3; // tempestade ou chuva
     }
 
     /** Texto de varias mensagens juntas. */

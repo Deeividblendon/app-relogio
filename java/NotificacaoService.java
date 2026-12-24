@@ -36,11 +36,12 @@ public class NotificacaoService extends NotificationListenerService {
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
         if (Ligacoes.chegou(this, sbn)) return;
-        String pacote = sbn.getPackageName();
+        String pacote = Apps.apelido(sbn.getPackageName());
         if (!Apps.ligado(this, pacote)) return;
         String regra = Apps.regra(pacote);
         // A corrida e o compromisso podem vir como notificacao fixa. Nos outros apps, a fixa e so progresso.
-        if (sbn.isOngoing() && !"corrida".equals(regra) && !"agenda".equals(regra)) return;
+        if ("rota".equals(regra) && !sbn.isOngoing()) return;
+        if (sbn.isOngoing() && !"corrida".equals(regra) && !"agenda".equals(regra) && !"rota".equals(regra)) return;
         Notification n = sbn.getNotification();
         if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;
         Bundle e = n.extras;
@@ -53,8 +54,19 @@ public class NotificacaoService extends NotificationListenerService {
             // O icone destes apps no relogio e generico, entao o nome do app vira o titulo.
             String tudo = titulo.isEmpty() ? texto : texto.isEmpty() ? titulo : titulo + ". " + texto;
             if (regra.equals("banco")) {
-                if (!Filtros.entrada(tudo)) return;
+                if (Filtros.entrada(tudo)) {
+                    if (!conteudo.equals(ultimas.get(chave))) Entradas.anotar(this, Apps.nome(pacote), tudo);
+                } else if (!Apps.opcao(this, "faturas") || !Filtros.fatura(tudo)) {
+                    return;
+                }
                 if (Apps.opcao(this, "semvalor")) tudo = Filtros.semValor(tudo);
+            } else if (regra.equals("conta")) {
+                if (!Apps.opcao(this, "faturas") || !Filtros.fatura(tudo)) return;
+            } else if (regra.equals("rota")) {
+                // Vibra so quando a instrucao muda, nao a cada metro.
+                chave = pacote;
+                conteudo = Filtros.rota(tudo);
+                if (conteudo.isEmpty()) return;
             } else if (regra.equals("corrida")) {
                 String etapa = Filtros.corrida(tudo);
                 if (etapa == null) return;
@@ -69,7 +81,7 @@ public class NotificacaoService extends NotificationListenerService {
             texto = tudo;
         }
         if (conteudo.equals(ultimas.put(chave, conteudo))) return;
-        if (Silencio.cala(this, quem)) return;
+        if (Silencio.cala(this, quem, titulo + " " + texto)) return;
         if (regra == null && Apps.opcao(this, "juntar")) {
             Juntar.chegou(this, conversa, Apps.tipo(pacote), titulo, texto);
             return;
@@ -94,6 +106,7 @@ public class NotificacaoService extends NotificationListenerService {
         Juntar.lida(sbn.getKey());
         ultimas.remove(sbn.getKey());
         // Acabou a corrida: a proxima comeca do zero.
-        if ("corrida".equals(Apps.regra(sbn.getPackageName())) && sbn.isOngoing()) ultimas.remove(sbn.getPackageName());
+        String regra = Apps.regra(sbn.getPackageName());
+        if (("corrida".equals(regra) || "rota".equals(regra)) && sbn.isOngoing()) ultimas.remove(sbn.getPackageName());
     }
 }

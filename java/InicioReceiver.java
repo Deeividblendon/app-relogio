@@ -11,6 +11,7 @@ public class InicioReceiver extends BroadcastReceiver {
         String a = i.getAction();
         if (!Intent.ACTION_BOOT_COMPLETED.equals(a) && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) return;
         Agenda.marcar(c);
+        Avisos.marcar(c);
         RelogioService.iniciar(c);
     }
 }

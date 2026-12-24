@@ -21,11 +21,13 @@ import android.hardware.camera2.params.StreamConfigurationMap;
 import android.media.Image;
 import android.media.ImageReader;
 import android.media.MediaActionSound;
+import android.media.MediaRecorder;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.util.Size;
 import android.view.Gravity;
@@ -62,7 +64,11 @@ public class CameraActivity extends Activity implements RelogioService.Ouvinte {
     private ImageReader leitor;
     private OrientationEventListener giro;
     private int lente = CameraCharacteristics.LENS_FACING_BACK, sensor, graus, espera, contagem, fotos;
-    private boolean aberta, tirando;
+    private boolean aberta, tirando, video;
+    private Button botaoVideo;
+    private Size tamanhoVideo;
+    private Gravacao gravacao;
+    private long inicio;
     /** Muda a cada abertura, para ignorar respostas atrasadas da camera anterior. */
     private int vez;
 
@@ -97,7 +103,14 @@ public class CameraActivity extends Activity implements RelogioService.Ouvinte {
         barra.addView(obturador, new LinearLayout.LayoutParams(m * 5, m * 5));
         botaoEspera = botao("Sem espera", v -> trocarEspera());
         barra.addView(botaoEspera, new LinearLayout.LayoutParams(0, m * 3, 1));
-        tela.addView(barra, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        botaoVideo = botao("Modo: foto", v -> trocarModo());
+        LinearLayout.LayoutParams lv = new LinearLayout.LayoutParams(-2, m * 3);
+        LinearLayout baixo = new LinearLayout(this);
+        baixo.setOrientation(LinearLayout.VERTICAL);
+        baixo.setGravity(Gravity.CENTER_HORIZONTAL);
+        baixo.addView(botaoVideo, lv);
+        baixo.addView(barra, new LinearLayout.LayoutParams(-1, -2));
+        tela.addView(baixo, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         setContentView(tela);
         visor.setSurfaceTextureListener(superficie);
         giro = new OrientationEventListener(this) {
@@ -129,7 +142,10 @@ public class CameraActivity extends Activity implements RelogioService.Ouvinte {
     @Override
     public void onRequestPermissionsResult(int codigo, String[] p, int[] r) {
         super.onRequestPermissionsResult(codigo, p, r);
-        if (tem()) abrir();
+        if (codigo == 2) {
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) trocarModo();
+            else aviso.setText("Sem a permissão de microfone não dá para gravar vídeo.");
+        } else if (tem()) abrir();
         else aviso.setText("Sem a permissão de câmera não dá para tirar foto.");
     }
 
@@ -151,6 +167,7 @@ public class CameraActivity extends Activity implements RelogioService.Ouvinte {
     @Override
     protected void onStop() {
         aberta = false;
+        if (gravacao != null) pararVideo(false);
         main.removeCallbacksAndMessages(null);
         contagem = 0;
         giro.disable();
@@ -170,7 +187,11 @@ public class CameraActivity extends Activity implements RelogioService.Ouvinte {
     // ---- relogio ----
 
     /** 2 abre o modo camera no relogio, 0 fecha. */
-    private static void modo(int valor) {
+    static boolean disparo(byte[] b) {
+        return b.length == 6 && (b[0] & 0xFF) == 0xBC && b[1] == 0x64 && b[2] == 3 && b[4] == 1;
+    }
+
+    static void modo(int valor) {
         RelogioService s = RelogioService.atual;
         if (s != null && s.conectado()) s.enviar(Quadros.montar(0x64, Quadros.GRAVAR, new byte[] {(byte) valor}));
     }
@@ -183,7 +204,7 @@ public class CameraActivity extends Activity implements RelogioService.Ouvinte {
 
     @Override
     public void recebido(byte[] b) {
-        if (b.length == 6 && (b[0] & 0xFF) == 0xBC && b[1] == 0x64 && b[2] == 3 && b[4] == 1) disparar();
+        if (disparo(b)) disparar();
     }
 
     // ---- foto ----
@@ -194,6 +215,10 @@ public class CameraActivity extends Activity implements RelogioService.Ouvinte {
     }
 
     private void disparar() {
+        if (gravacao != null) {
+            pararVideo(true);
+            return;
+        }
         if (sessao == null || tirando || contagem > 0) return;
         contagem = espera;
         contar();
@@ -201,7 +226,7 @@ public class CameraActivity extends Activity implements RelogioService.Ouvinte {
 
     private void contar() {
         if (contagem == 0) {
-            tirar();
+            if (video) gravar(); else tirar();
             return;
         }
         aviso.setText(String.valueOf(contagem));
@@ -217,8 +242,7 @@ public class CameraActivity extends Activity implements RelogioService.Ouvinte {
             CaptureRequest.Builder r = camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE);
             r.addTarget(leitor.getSurface());
             r.set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE);
-            boolean frente = lente == CameraCharacteristics.LENS_FACING_FRONT;
-            r.set(CaptureRequest.JPEG_ORIENTATION, (sensor + (frente ? 360 - graus : graus)) % 360);
+            r.set(CaptureRequest.JPEG_ORIENTATION, giroDaFoto());
             r.set(CaptureRequest.JPEG_QUALITY, (byte) 95);
             tirando = true;
             sessao.capture(r.build(), new CameraCaptureSession.CaptureCallback() {
@@ -231,6 +255,87 @@ public class CameraActivity extends Activity implements RelogioService.Ouvinte {
         } catch (CameraAccessException | IllegalStateException e) {
             pronta("A foto falhou. Tente de novo.");
         }
+    }
+
+    private int giroDaFoto() {
+        return (sensor + (lente == CameraCharacteristics.LENS_FACING_FRONT ? 360 - graus : graus)) % 360;
+    }
+
+    // ---- video ----
+
+    private void trocarModo() {
+        if (gravacao != null || tirando || contagem > 0) return;
+        if (!video && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] {Manifest.permission.RECORD_AUDIO}, 2);
+            return;
+        }
+        video = !video;
+        botaoVideo.setText(video ? "Modo: vídeo" : "Modo: foto");
+        aviso.setText(video ? "O botão do relógio começa e para a gravação" : "Toque no botão de foto do relógio");
+    }
+
+    private void gravar() {
+        if (camera == null || sessao == null) return;
+        int esta = vez;
+        try {
+            gravacao = new Gravacao(this, tamanhoVideo.getWidth(), tamanhoVideo.getHeight(), giroDaFoto());
+            sessao = null;
+            Surface s = new Surface(visor.getSurfaceTexture());
+            CaptureRequest.Builder r = camera.createCaptureRequest(CameraDevice.TEMPLATE_RECORD);
+            r.addTarget(s);
+            r.addTarget(gravacao.tela());
+            r.set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO);
+            camera.createCaptureSession(new SessionConfiguration(SessionConfiguration.SESSION_REGULAR,
+                    Arrays.asList(new OutputConfiguration(s), new OutputConfiguration(gravacao.tela())), main::post, new CameraCaptureSession.StateCallback() {
+                @Override
+                public void onConfigured(CameraCaptureSession nova) {
+                    if (esta != vez || gravacao == null) return;
+                    try {
+                        nova.setRepeatingRequest(r.build(), null, main);
+                        gravacao.comecar();
+                        sessao = nova;
+                        inicio = SystemClock.elapsedRealtime();
+                        contarVideo.run();
+                    } catch (CameraAccessException | RuntimeException e) {
+                        semVideo();
+                    }
+                }
+
+                @Override
+                public void onConfigureFailed(CameraCaptureSession nova) {
+                    if (esta == vez) semVideo();
+                }
+            }));
+        } catch (IOException | CameraAccessException | RuntimeException e) {
+            semVideo();
+        }
+    }
+
+    private void semVideo() {
+        if (gravacao != null) gravacao.descartar();
+        gravacao = null;
+        aviso.setText("Não consegui gravar o vídeo.");
+        if (camera != null) preparar(vez);
+    }
+
+    private final Runnable contarVideo = new Runnable() {
+        @Override
+        public void run() {
+            long s = (SystemClock.elapsedRealtime() - inicio) / 1000;
+            aviso.setText(String.format(Locale.ROOT, "Gravando %02d:%02d", s / 60, s % 60));
+            main.postDelayed(this, 1000);
+        }
+    };
+
+    private void pararVideo(boolean continuar) {
+        if (sessao == null && continuar) return; // ainda esta comecando
+        main.removeCallbacks(contarVideo);
+        Gravacao g = gravacao;
+        gravacao = null;
+        sessao = null;
+        boolean ok = g.terminar();
+        aviso.setText(ok ? "Vídeo salvo na Galeria" : "Vídeo curto demais. Não foi salvo.");
+        if (continuar && camera != null) preparar(vez);
     }
 
     private void pronta(String texto) {
@@ -266,7 +371,7 @@ public class CameraActivity extends Activity implements RelogioService.Ouvinte {
     // ---- camera ----
 
     private void virar() {
-        if (tirando || contagem > 0) return;
+        if (tirando || contagem > 0 || gravacao != null) return;
         lente = lente == CameraCharacteristics.LENS_FACING_BACK ? CameraCharacteristics.LENS_FACING_FRONT : CameraCharacteristics.LENS_FACING_BACK;
         fechar();
         abrir();
@@ -306,6 +411,9 @@ public class CameraActivity extends Activity implements RelogioService.Ouvinte {
                 Size foto = maior(mapa.getOutputSizes(ImageFormat.JPEG), 20_000_000, null);
                 Size previa = maior(mapa.getOutputSizes(SurfaceTexture.class), 2_100_000, foto);
                 if (previa == null) previa = maior(mapa.getOutputSizes(SurfaceTexture.class), 2_100_000, null);
+                Size v = null;
+                for (Size s : mapa.getOutputSizes(MediaRecorder.class)) if (s.getWidth() == 1920 && s.getHeight() == 1080) v = s;
+                tamanhoVideo = v != null ? v : maior(mapa.getOutputSizes(MediaRecorder.class), 1920 * 1080, null);
                 sensor = c.get(CameraCharacteristics.SENSOR_ORIENTATION);
                 ajustar(previa);
                 visor.getSurfaceTexture().setDefaultBufferSize(previa.getWidth(), previa.getHeight());
@@ -352,6 +460,10 @@ public class CameraActivity extends Activity implements RelogioService.Ouvinte {
         d.close();
         if (esta != vez) return;
         fechar();
+        if (gravacao != null) {
+            gravacao.terminar();
+            gravacao = null;
+        }
         aviso.setText("Outro app está usando a câmera. Feche e abra esta tela.");
     }
 

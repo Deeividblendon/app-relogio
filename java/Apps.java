@@ -2,7 +2,9 @@ package br.com.blendon.relogio;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /** Apps que podem mandar notificacao ao relogio e o numero de icone de cada um. */
@@ -38,7 +40,12 @@ final class Apps {
         TODOS.put("com.samsung.android.calendar", new Object[] {"Agenda da Samsung", 13, "agenda", "AGENDA"});
         TODOS.put("com.anthropic.claude", new Object[] {"Claude", 8, "nome", "CLAUDE"});
         TODOS.put("com.duolingo", new Object[] {"Duolingo", 12, "diario", "DUOLINGO"});
+        TODOS.put("com.google.android.apps.maps", new Object[] {"Maps", 19, "rota", "ROTA"});
+        TODOS.put("brisa", new Object[] {"Brisacliente", 19, "conta", "BRISANET"});
     }
+
+    /** Opcoes que ja vem ligadas. */
+    private static final List<String> LIGADAS = Arrays.asList("ligacoes", "juntar", "faturas", "bateria", "bomdia", "resumo", "focosilencio");
 
     private Apps() {}
 
@@ -51,7 +58,12 @@ final class Apps {
     }
 
     static boolean opcao(Context c, String nome) {
-        return prefs(c).getBoolean("op_" + nome, nome.equals("ligacoes") || nome.equals("juntar"));
+        return prefs(c).getBoolean("op_" + nome, LIGADAS.contains(nome));
+    }
+
+    /** O nome do pacote da Brisanet varia. Todos viram um so. */
+    static String apelido(String pacote) {
+        return pacote.contains("brisa") ? "brisa" : pacote;
     }
 
     static String regra(String pacote) {

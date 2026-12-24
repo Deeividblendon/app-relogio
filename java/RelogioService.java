@@ -23,12 +23,14 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
+import android.os.BatteryManager;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
 import java.util.ArrayDeque;
 import java.util.Arrays;
+import java.util.Calendar;
 import java.util.UUID;
 
 /** Mantem a conexao com o relogio, mesmo com a tela do app fechada. */
@@ -74,7 +76,7 @@ public class RelogioService extends Service {
     private long espera = 5000;
     private boolean escrevendo, buscouServicos, direto = true;
     private boolean avisosLigados, avisosPedidos;
-    private long conectadoDesde;
+    private long conectadoDesde, ouvirAte;
     int quedas;
     String texto = "Desconectado";
 
@@ -104,6 +106,11 @@ public class RelogioService extends Service {
         registerReceiver(bluetooth, new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED));
         registerReceiver(despertador, new IntentFilter(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED));
         main.post(limites);
+        IntentFilter energia = new IntentFilter(Intent.ACTION_BATTERY_LOW);
+        energia.addAction(Intent.ACTION_POWER_CONNECTED);
+        energia.addAction(Intent.ACTION_POWER_DISCONNECTED);
+        registerReceiver(bateria, energia);
+        Avisos.marcar(this);
     }
 
     @Override
@@ -122,6 +129,9 @@ public class RelogioService extends Service {
     public void onDestroy() {
         unregisterReceiver(bluetooth);
         unregisterReceiver(despertador);
+        unregisterReceiver(bateria);
+        carregando(false);
+        Avisos.calarCelular();
         main.removeCallbacksAndMessages(null);
         fechar();
         atual = null;
@@ -158,6 +168,39 @@ public class RelogioService extends Service {
         long min = Limites.conferir(this);
         if (min > 0) main.postDelayed(limites, min * 60000);
     }
+
+    private final BroadcastReceiver bateria = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            if (Intent.ACTION_BATTERY_LOW.equals(i.getAction())) {
+                if (Apps.opcao(c, "bateria")) Avisos.noRelogio("CELULAR", "Bateria fraca. Hora de carregar.");
+            } else {
+                carregando(Intent.ACTION_POWER_CONNECTED.equals(i.getAction()) && Apps.opcao(c, "bateria"));
+            }
+        }
+    };
+
+    private boolean ouvindoCarga;
+
+    /** O nivel da bateria so interessa enquanto carrega. */
+    private void carregando(boolean sim) {
+        if (sim == ouvindoCarga) return;
+        ouvindoCarga = sim;
+        if (sim) registerReceiver(carga, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        else unregisterReceiver(carga);
+    }
+
+    private final BroadcastReceiver carga = new BroadcastReceiver() {
+        private boolean primeira = true;
+
+        @Override
+        public void onReceive(Context c, Intent i) {
+            boolean cheia = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) >= i.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+            if (cheia && !primeira) Avisos.noRelogio("CELULAR", "Bateria cheia. Pode tirar do carregador.");
+            primeira = cheia; // ligado ja cheio: nao avisa
+            if (cheia) main.post(() -> carregando(false));
+        }
+    };
 
     private final BroadcastReceiver despertador = new BroadcastReceiver() {
         @Override
@@ -312,6 +355,7 @@ public class RelogioService extends Service {
                 escrita.setWriteType(BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE);
                 enviar(Quadros.montar(0x67, Quadros.GRAVAR, new byte[] {2})); // celular Android
                 Agenda.enviarAlarmes(RelogioService.this);
+                Clima.enviar(RelogioService.this);
                 conferirLimites();
                 mudar("Conectado");
                 ajustarConsumo();
@@ -333,6 +377,10 @@ public class RelogioService extends Service {
             main.post(() -> {
                 if (g != gatt) return;
                 Musica.receber(RelogioService.this, b);
+                Dados.receber(RelogioService.this, b);
+                if (Apps.opcao(RelogioService.this, "acharcelular") && b.length == 6 && b[1] == 0x6A && b[2] == 3) {
+                    if (b[4] == 1) Avisos.tocarCelular(RelogioService.this); else Avisos.calarCelular();
+                }
                 Ligacoes.receber(b);
                 if (ouvinte != null) ouvinte.recebido(b);
             });
@@ -349,9 +397,26 @@ public class RelogioService extends Service {
         });
     }
 
+    /** Pergunta os numeros do dia com a tela do app fechada. O relogio fica livre para falar por 15 segundos. */
+    void lerAgora() {
+        main.post(() -> {
+            if (escrita == null || ouvinte != null) return;
+            ouvirAte = SystemClock.elapsedRealtime() + 15000;
+            proximo();
+            int i = 0;
+            int hoje = Calendar.getInstance().get(Calendar.DAY_OF_WEEK) - 1;
+            for (int[] l : new int[][] {{0x48, 0}, {0x51, 0}, {0x5F, 0}, {0x4F, hoje}, {0x4F, (hoje + 6) % 7}}) {
+                byte[] q = Quadros.montar(l[0], 1, new byte[] {(byte) l[1]});
+                main.postDelayed(() -> enviar(q), 500 + 700L * i++);
+            }
+            main.postDelayed(this::proximo, 15500);
+        });
+    }
+
     private void proximo() {
         if (escrevendo || escrita == null) return;
-        boolean quer = ouvinte != null || Musica.precisaAvisos() || Ligacoes.precisaAvisos();
+        boolean quer = ouvinte != null || Musica.precisaAvisos() || Ligacoes.precisaAvisos()
+                || SystemClock.elapsedRealtime() < ouvirAte || Apps.opcao(this, "acharcelular");
         if (quer != avisosLigados) {
             BluetoothGattDescriptor d = gatt.getService(SERVICO).getCharacteristic(AVISO).getDescriptor(CCCD);
             d.setValue(quer ? BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE : BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE);

@@ -31,6 +31,20 @@ final class Filtros {
         return ENTRADA.matcher(s).find() && DINHEIRO.matcher(s).find() && !NAO_ENTRADA.matcher(s).find();
     }
 
+    private static final Pattern CONTA = Pattern.compile("\\b(fatura|boleto|mensalidade|conta de|debito automatico)\\b");
+    private static final Pattern VENCE = Pattern.compile("\\b(vence|vencem|venceu|vencendo|vencera|vencimento|fechou|fechada|em atraso|atrasad[oa]|disponivel)\\b");
+
+    /** Fatura ou boleto chegando no vencimento. */
+    static boolean fatura(String texto) {
+        String s = simples(texto);
+        return CONTA.matcher(s).find() && VENCE.matcher(s).find() && !PROPAGANDA.matcher(s).find();
+    }
+
+    /** A instrucao de rota sem as distancias, que mudam o tempo todo. */
+    static String rota(String texto) {
+        return simples(texto).replaceAll("\\d+([.,:]\\d+)?\\s*(km|m|min|h)?\\b", "").replaceAll("[^a-z]+", " ").trim();
+    }
+
     static String semValor(String texto) {
         return VALOR.matcher(texto).replaceAll("R\\$ ***");
     }

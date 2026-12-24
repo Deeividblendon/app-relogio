@@ -31,9 +31,14 @@ import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import org.json.JSONArray;
@@ -55,6 +60,7 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
         web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setBlockNetworkLoads(true); // a tela nunca acessa a internet
         web.getSettings().setDomStorageEnabled(true); // guarda historico e ajustes no proprio celular
         web.addJavascriptInterface(new Ponte(), "Android");
         setContentView(web);
@@ -69,6 +75,9 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
         web.resumeTimers();
         RelogioService.iniciar(this);
         Agenda.marcar(this);
+        Avisos.marcar(this);
+        Avisos.calarCelular();
+        new Thread(() -> Clima.atualizar(getApplicationContext())).start();
         if (RelogioService.atual != null) RelogioService.atual.conferirLimites();
         js("nativo.sincronizar()");
     }
@@ -194,6 +203,10 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
     @Override
     public void onRequestPermissionsResult(int codigo, String[] p, int[] r) {
         super.onRequestPermissionsResult(codigo, p, r);
+        if (codigo == 3) {
+            js("nativo.sincronizar()");
+            return;
+        }
         if (tem(Manifest.permission.BLUETOOTH_CONNECT) && tem(Manifest.permission.BLUETOOTH_SCAN)) procurar();
         else estado("Sem a permissão de aparelhos próximos não dá para achar o relógio", false);
     }
@@ -202,14 +215,160 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
     @Override
     protected void onActivityResult(int codigo, int resultado, Intent i) {
         super.onActivityResult(codigo, resultado, i);
-        if (codigo != 2 || resultado != RESULT_OK || i == null || i.getData() == null) return;
+        if (resultado != RESULT_OK || i == null || i.getData() == null) return;
+        if (codigo == 4 && paraSalvar != null) salvou(i.getData());
+        if (codigo == 5) restaurar(i.getData());
+        if (codigo != 2) return;
         try (Cursor c = getContentResolver().query(i.getData(), new String[] {ContactsContract.Contacts.DISPLAY_NAME}, null, null, null)) {
             if (c != null && c.moveToFirst() && c.getString(0) != null) js("nativo.contato(" + JSONObject.quote(c.getString(0)) + ")");
         }
     }
 
+    private static final String[] OPCOES = {"semgrupos", "ligacoes", "juntar", "alarmecelular", "musica", "musicanome", "semvalor", "faturas", "bateria",
+            "bomdia", "resumo", "focosilencio", "acharcelular", "dormir", "trabalho", "sabado"};
+    /** Texto esperando a pessoa escolher onde salvar. */
+    private String paraSalvar;
+
+    private void salvarArquivo(String tipo, String nome, String texto) {
+        main.post(() -> {
+            paraSalvar = texto;
+            startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(tipo).putExtra(Intent.EXTRA_TITLE, nome), 4);
+        });
+    }
+
+    private void salvou(Uri u) {
+        String erro = "Arquivo salvo.";
+        try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) {
+            o.write(paraSalvar.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException | RuntimeException e) {
+            erro = "Não consegui salvar o arquivo.";
+        }
+        paraSalvar = null;
+        js("nativo.recado(" + JSONObject.quote(erro) + ")");
+    }
+
+    /** Volta um backup do Pulso. So aceita os tipos simples que o proprio app grava. */
+    private void restaurar(Uri u) {
+        try (InputStream i = getContentResolver().openInputStream(u)) {
+            ByteArrayOutputStream lido = new ByteArrayOutputStream();
+            byte[] b = new byte[8192];
+            for (int l; (l = i.read(b)) > 0 && lido.size() < 5_000_000; ) lido.write(b, 0, l);
+            JSONObject o = new JSONObject(lido.toString("UTF-8"));
+            if (!"pulso".equals(o.optString("app"))) throw new JSONException("outro arquivo");
+            JSONObject n = o.getJSONObject("nativo");
+            SharedPreferences.Editor e = Apps.prefs(this).edit();
+            for (Iterator<String> k = n.keys(); k.hasNext(); ) {
+                String nome = k.next();
+                JSONArray v = n.getJSONArray(nome);
+                switch (v.getString(0)) {
+                    case "b": e.putBoolean(nome, v.getBoolean(1)); break;
+                    case "i": e.putInt(nome, v.getInt(1)); break;
+                    case "l": e.putLong(nome, v.getLong(1)); break;
+                    case "s": e.putString(nome, v.getString(1)); break;
+                    default: throw new JSONException("tipo");
+                }
+            }
+            e.commit();
+            Agenda.marcar(this);
+            Avisos.marcar(this);
+            js("nativo.restaurar(" + JSONObject.quote(o.getJSONObject("tela").toString()) + ")");
+        } catch (IOException | JSONException | RuntimeException e) {
+            js("nativo.recado('Este arquivo não é um backup do Pulso.')");
+        }
+    }
+
     /** Funcoes que a pagina pode chamar. */
     private class Ponte {
+        /** Historico e ajustes da tela, mais tudo o que o app guarda. */
+        @JavascriptInterface
+        public void backup(String tela) {
+            JSONObject n = new JSONObject();
+            try {
+                for (Map.Entry<String, ?> e : Apps.prefs(MainActivity.this).getAll().entrySet()) {
+                    Object v = e.getValue();
+                    n.put(e.getKey(), new JSONArray().put(v instanceof Boolean ? "b" : v instanceof Integer ? "i" : v instanceof Long ? "l" : "s").put(v));
+                }
+                salvarArquivo("application/json", "pulso-backup.json", new JSONObject().put("app", "pulso").put("tela", new JSONObject(tela)).put("nativo", n).toString());
+            } catch (JSONException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        @JavascriptInterface
+        public void restaurar() {
+            main.post(() -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 5));
+        }
+
+        @JavascriptInterface
+        public String entradas() {
+            return Agenda.ler(MainActivity.this, "entradas").toString();
+        }
+
+        @JavascriptInterface
+        public void apagarEntrada(String quando) {
+            Entradas.apagar(MainActivity.this, Long.parseLong(quando));
+        }
+
+        @JavascriptInterface
+        public void exportarEntradas() {
+            salvarArquivo("text/csv", "pulso-entradas.csv", Entradas.tabela(MainActivity.this));
+        }
+
+        @JavascriptInterface
+        public void guardarMeta(int m) {
+            Apps.prefs(MainActivity.this).edit().putInt("meta", Math.max(1000, m)).apply();
+            WidgetProvider.desenhar(MainActivity.this);
+        }
+
+        /** Horario do bom dia ou do resumo da noite. */
+        @JavascriptInterface
+        public boolean salvarHora(String nome, String hora) {
+            if (!nome.equals("bomdia") && !nome.equals("resumo") || Filtros.minutos(hora) < 0) return false;
+            Apps.prefs(MainActivity.this).edit().putString(nome + "_hora", hora).commit();
+            Avisos.marcar(MainActivity.this);
+            return true;
+        }
+
+        @JavascriptInterface
+        public void salvarPalavras(String palavras) {
+            Apps.prefs(MainActivity.this).edit().putString("palavras", palavras).apply();
+        }
+
+        @JavascriptInterface
+        public void escolherCidade(String nome) {
+            new Thread(() -> {
+                if (nome.trim().isEmpty()) Clima.desligar(MainActivity.this);
+                String r = nome.trim().isEmpty() ? "" : Clima.escolher(MainActivity.this, nome.trim());
+                Avisos.marcar(MainActivity.this);
+                main.post(() -> js("nativo.cidade(" + (r == null ? "null" : JSONObject.quote(r)) + ")"));
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void liberarAniversarios() {
+            main.post(() -> requestPermissions(new String[] {Manifest.permission.READ_CONTACTS}, 3));
+        }
+
+        @JavascriptInterface
+        public void focar(int foco, int pausa, int ciclos) {
+            if (foco >= 1 && foco <= 180 && pausa >= 1 && pausa <= 60 && ciclos >= 1 && ciclos <= 12) Avisos.focar(MainActivity.this, foco, pausa, ciclos);
+        }
+
+        @JavascriptInterface
+        public void pararFoco() {
+            Avisos.pararFoco(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void testarResumo() {
+            Avisos.resumo(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void abrirAudio() {
+            main.post(() -> startActivity(new Intent(MainActivity.this, AudioActivity.class)));
+        }
+
         @JavascriptInterface
         public String situacao() {
             JSONObject o = new JSONObject();
@@ -223,12 +382,14 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
                 String meu = new ComponentName(MainActivity.this, NotificacaoService.class).flattenToString();
                 o.put("temNotificacoes", temNotificacoes());
                 o.put("versao", versao());
-                o.put("semgrupos", Apps.opcao(MainActivity.this, "semgrupos"));
-                o.put("musica", Apps.opcao(MainActivity.this, "musica"));
                 o.put("tocando", Musica.atual == null ? "" : Musica.atual.agora);
-                for (String op : new String[] {"ligacoes", "juntar", "alarmecelular", "semvalor", "dormir", "trabalho", "sabado"}) o.put(op, Apps.opcao(MainActivity.this, op));
+                for (String op : OPCOES) o.put(op, Apps.opcao(MainActivity.this, op));
                 SharedPreferences p = Apps.prefs(MainActivity.this);
-                for (String k : new String[] {"dormir_ini", "dormir_fim", "trabalho_ini", "trabalho_fim", "contatos"}) o.put(k, p.getString(k, ""));
+                for (String k : new String[] {"dormir_ini", "dormir_fim", "trabalho_ini", "trabalho_fim", "contatos", "palavras", "bomdia_hora", "resumo_hora", "cidade"}) o.put(k, p.getString(k, ""));
+                o.put("aniversarios", tem(Manifest.permission.READ_CONTACTS));
+                o.put("clima", Clima.ultimo(MainActivity.this));
+                o.put("foco", new JSONObject().put("fim", p.getLong("foco_fim", 0)).put("trabalho", p.getBoolean("foco_trabalho", true))
+                        .put("ciclo", p.getInt("foco_ciclo", 1)).put("ciclos", p.getInt("foco_ciclos", 4)));
                 o.put("acesso", liberados != null && liberados.contains(meu));
                 JSONArray apps = new JSONArray();
                 for (Map.Entry<String, Object[]> e : Apps.TODOS.entrySet()) {
@@ -313,8 +474,11 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
 
         @JavascriptInterface
         public void ligarOpcao(String nome, boolean ligado) {
-            if (!Arrays.asList("semgrupos", "ligacoes", "juntar", "alarmecelular", "musica", "semvalor", "dormir", "trabalho", "sabado").contains(nome)) return;
+            if (!Arrays.asList(OPCOES).contains(nome)) return;
             Apps.prefs(MainActivity.this).edit().putBoolean("op_" + nome, ligado).apply();
+            if (nome.equals("acharcelular")) RelogioService.revisar();
+            if (nome.equals("bomdia") || nome.equals("resumo")) Avisos.marcar(MainActivity.this);
+            if (nome.equals("semvalor")) WidgetProvider.desenhar(MainActivity.this);
             if (nome.equals("alarmecelular")) Agenda.enviarAlarmes(MainActivity.this);
             if (nome.equals("musica")) main.post(() -> {
                 if (Musica.atual != null) Musica.atual.atualizar();

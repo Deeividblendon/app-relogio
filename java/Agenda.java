@@ -122,6 +122,17 @@ final class Agenda {
         return PendingIntent.getBroadcast(c, 0, new Intent(c, TarefaReceiver.class).setAction(nome), PendingIntent.FLAG_IMMUTABLE);
     }
 
+    static void cancelar(Context c, String nome) {
+        c.getSystemService(AlarmManager.class).cancel(tarefa(c, nome));
+    }
+
+    /** De meia em meia hora, sem acordar o celular: se ele estiver dormindo, espera acordar sozinho. */
+    static void deTempos(Context c, String nome, boolean sim) {
+        AlarmManager a = c.getSystemService(AlarmManager.class);
+        if (sim) a.setInexactRepeating(AlarmManager.RTC, System.currentTimeMillis() + AlarmManager.INTERVAL_HALF_HOUR, AlarmManager.INTERVAL_HALF_HOUR, tarefa(c, nome));
+        else a.cancel(tarefa(c, nome));
+    }
+
     static void acordar(Context c, String nome, long quando) {
         AlarmManager a = c.getSystemService(AlarmManager.class);
         try {

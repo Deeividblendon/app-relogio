@@ -9,17 +9,14 @@ import android.media.session.PlaybackState;
 import android.os.Handler;
 import android.os.Looper;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 /**
- * Faz os botoes de musica do relogio comandarem Spotify, YT Music e YouTube.
+ * Faz os botoes de musica do relogio comandarem o app que estiver tocando: Spotify, YT Music, YouTube e outros.
  * Usa o controle de midia do proprio Android: sem login, sem internet, e so acorda quando algo muda.
  * O nome da musica nao vai para o relogio: 15 formatos foram testados e ele ignora todos.
  */
 final class Musica {
-    private static final List<String> TOCADORES = Arrays.asList(
-            "com.spotify.music", "com.google.android.apps.youtube.music", "com.google.android.youtube");
     private static final long ESPERA_PAUSADA = 10 * 60 * 1000;
 
     static volatile Musica atual;
@@ -32,6 +29,7 @@ final class Musica {
     /** O ultimo que tocou. E ele que os botoes comandam quando tudo esta pausado. */
     private String ultimo = "";
     volatile String agora = "";
+    private String avisada = "";
 
     Musica(Context c) {
         this.c = c;
@@ -55,7 +53,6 @@ final class Musica {
     private void trocar(List<MediaController> lista) {
         soltar();
         if (lista != null) for (MediaController m : lista) {
-            if (!TOCADORES.contains(m.getPackageName())) continue;
             m.registerCallback(retorno, main);
             tocadores.add(m);
         }
@@ -102,6 +99,10 @@ final class Musica {
         } else if (m != null && tocando(m)) {
             ultimo = m.getPackageName();
             ativar(true);
+            if (!agora.isEmpty() && !agora.equals(avisada) && Apps.opcao(c, "musicanome")) {
+                avisada = agora;
+                Avisos.noRelogio("TOCANDO", agora);
+            }
         } else if (ativa) {
             // Pausada: os botoes seguem valendo por 10 minutos e depois o relogio volta a dormir.
             main.postDelayed(dormir, ESPERA_PAUSADA);
