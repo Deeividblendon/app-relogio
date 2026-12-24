@@ -13,7 +13,7 @@
     <application
         android:allowBackup="false"
         android:icon="@drawable/icone"
-        android:label="Meu relógio"
+        android:label="Pulso"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
         <activity
