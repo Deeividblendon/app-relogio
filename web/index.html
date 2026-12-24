@@ -22,6 +22,8 @@
   label.app { display: flex; justify-content: space-between; align-items: center; min-height: 48px; border-top: 1px solid #26303a; }
   label.app input[type=checkbox] { width: 24px; height: 24px; accent-color: #3fa9f5; }
   label.app input:not([type=checkbox]), label.app select { width: 150px; min-height: 40px; padding: 6px 10px; border: 1px solid #3a4753; border-radius: 8px; background: #1a2128; color: #eef2f5; font: inherit; color-scheme: dark; }
+  label.campo { display: block; padding: 10px 0; border-top: 1px solid #26303a; }
+  label.campo input { display: block; width: 100%; min-height: 44px; margin-top: 6px; padding: 8px 10px; border: 1px solid #3a4753; border-radius: 8px; background: #1a2128; color: #eef2f5; font: inherit; }
   .semana { list-style: none; margin: 8px 0 0; padding: 0; font-variant-numeric: tabular-nums; }
   .semana li { display: grid; grid-template-columns: 48px 1fr 86px 70px; gap: 8px; padding: 8px 0; border-top: 1px solid #26303a; font-size: 13px; white-space: nowrap; }
   .semana li span:nth-child(n+3) { color: #a9b5bf; }
@@ -110,23 +112,25 @@
   </details>
 
   <details id="s-musica">
-    <summary>Spotify no relógio</summary>
-    <p class="fraco">Mostra a música na tela de música do relógio e usa os botões dele. Não precisa de login nem internet.</p>
-    <label class="app">Conectar ao Spotify<input type="checkbox" id="musica"></label>
+    <summary>Botões de música</summary>
+    <p class="fraco">Na tela de música do relógio: voltar, tocar ou pausar e avançar. Funciona com Spotify, YT Music e YouTube, enquanto toca e por 10 minutos depois da pausa. O nome da música não aparece no relógio.</p>
+    <label class="app">Usar os botões do relógio<input type="checkbox" id="musica"></label>
     <p id="tocando" class="fraco"></p>
-    <div class="dupla"><button id="testar-musica" disabled>Enviar música de teste</button></div>
-    <label class="app">Formato 2 (se o nome sair estranho)<input type="checkbox" id="musicatamanho"></label>
-    <h2>Ensinar os botões</h2>
-    <p class="fraco">Abra a tela de música no relógio. Toque em uma ação aqui e depois no botão dela no relógio.</p>
-    <div class="dupla">
-      <button data-ensinar="play" id="en-play" disabled>Tocar e pausar</button>
-      <button data-ensinar="proxima" id="en-proxima" disabled>Próxima</button>
-      <button data-ensinar="anterior" id="en-anterior" disabled>Anterior</button>
-      <button data-ensinar="mais" id="en-mais" disabled>Volume +</button>
-      <button data-ensinar="menos" id="en-menos" disabled>Volume -</button>
-      <button id="esquecer-botoes">Esquecer botões</button>
-    </div>
-    <p id="ensino" class="fraco" role="status"></p>
+  </details>
+
+  <details id="s-silencio">
+    <summary>Horário silencioso</summary>
+    <p class="fraco">Nesses horários o app não manda notificações ao relógio. O que chegar fica só no celular.</p>
+    <label class="app">Dormir (todos os dias)<input type="checkbox" id="dormir"></label>
+    <label class="app">Das<input type="time" id="dormir_ini" value="22:00"></label>
+    <label class="app">Até<input type="time" id="dormir_fim" value="06:00"></label>
+    <label class="app">Trabalho (segunda a sexta)<input type="checkbox" id="trabalho"></label>
+    <label class="app">Das<input type="time" id="trabalho_ini" value="08:00"></label>
+    <label class="app">Até<input type="time" id="trabalho_fim" value="18:00"></label>
+    <label class="app">Trabalho também no sábado<input type="checkbox" id="sabado"></label>
+    <label class="campo">Quem pode vibrar mesmo assim<input type="text" id="contatos" placeholder="Mãe, João Silva" autocomplete="off"></label>
+    <p class="fraco">Escreva os nomes como aparecem na notificação, separados por vírgula.</p>
+    <div class="dupla"><button id="salvar-silencio">Salvar horários</button></div>
   </details>
 
   <h2>Notificações no relógio</h2>
@@ -135,8 +139,10 @@
     <div class="dupla"><button id="acesso">Liberar leitura</button><button id="info">Informações do app</button></div>
   </div>
   <div id="apps"></div>
+  <p class="fraco">Bancos avisam só quando entra dinheiro. A 99 avisa a cada etapa da corrida. O Duolingo avisa uma vez por dia.</p>
   <p id="leve" class="fraco" hidden>Esta é a versão leve, que não lê as notificações do celular. O teste abaixo mostra se o relógio aceita mensagens do app.</p>
   <label id="l-grupos" class="app">Silenciar grupos<input type="checkbox" id="semgrupos"></label>
+  <label id="l-valor" class="app">Esconder o valor do Pix<input type="checkbox" id="semvalor"></label>
   <label class="app">Mensagens longas (em teste)<input type="checkbox" id="longas"></label>
   <div class="dupla"><button id="testar" disabled>Enviar teste</button></div>
 
@@ -151,7 +157,7 @@ const NOMES = { 0x3e: 'FIRMWARE', 0x43: 'HORA', 0x48: 'BATERIA', 0x41: 'PERFIL',
 const LEITURAS = [[0x48, 0], [0x51, 0], [0x69, 0], [0x5f, 0]];
 // Sono e historico mudam pouco: so uma vez por conexao. No sono, o numero e o dia da semana.
 const LEITURAS_RARAS = [[0x4b, 0], ...[0, 1, 2, 3, 4, 5, 6].map(d => [0x4f, d])];
-const BOTOES = ['atualizar', 'hora', 'ligar', 'desligar', 'testar', 'salvar-lembretes', 'salvar-meta', 'salvar-perfil', 'botao-abrir', 'botao-fechar', 'testar-musica', 'en-play', 'en-proxima', 'en-anterior', 'en-mais', 'en-menos'];
+const BOTOES = ['atualizar', 'hora', 'ligar', 'desligar', 'testar', 'salvar-lembretes', 'salvar-meta', 'salvar-perfil', 'botao-abrir', 'botao-fechar'];
 const $ = id => document.getElementById(id);
 const hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join(' ');
 const espera = ms => new Promise(r => setTimeout(r, ms));
@@ -335,6 +341,7 @@ function mostrarEstado(texto, conectado) {
   if (novo) lerTudo();
 }
 // O codigo Android chama estas funcoes.
+const HORAS = ['dormir_ini', 'dormir_fim', 'trabalho_ini', 'trabalho_fim'];
 window.nativo = {
   estado: mostrarEstado,
   recebido: h => receber(Uint8Array.from(h.match(/../g), x => parseInt(x, 16))),
@@ -346,10 +353,6 @@ window.nativo = {
     b.onclick = () => { $('lista').textContent = ''; Android.escolher(endereco); };
     $('lista').append(b);
   },
-  aprendeu(acao) {
-    nativo.sincronizar();
-    $('ensino').textContent = 'Aprendido: ' + $('en-' + acao).textContent + '. ' + $('ensino').textContent;
-  },
   sincronizar() {
     const s = JSON.parse(Android.situacao());
     mostrarEstado(s.texto, s.conectado);
@@ -359,10 +362,12 @@ window.nativo = {
     $('semgrupos').checked = s.semgrupos;
     $('longas').checked = s.longas;
     $('musica').checked = s.musica;
-    $('musicatamanho').checked = s.musicatamanho;
+    for (const op of ['semvalor', 'dormir', 'trabalho', 'sabado']) $(op).checked = s[op];
+    for (const h of [...HORAS, 'contatos']) if (s[h] && document.activeElement !== $(h)) $(h).value = s[h];
+    $('s-silencio').hidden = !s.temNotificacoes;
+    $('l-valor').hidden = !s.temNotificacoes;
     $('s-musica').hidden = !s.temNotificacoes;
-    $('tocando').textContent = s.tocando ? 'Agora: ' + s.tocando : 'Nada tocando no Spotify agora.';
-    $('ensino').textContent = s.botoes ? s.botoes + (s.botoes === 1 ? ' botão ensinado.' : ' botões ensinados.') : 'Nenhum botão ensinado ainda.';
+    $('tocando').textContent = s.tocando ? 'Agora: ' + s.tocando : 'Nada tocando agora.';
     $('l-grupos').hidden = !s.temNotificacoes;
     $('sem-acesso').hidden = s.acesso || !s.temNotificacoes;
     $('leve').hidden = s.temNotificacoes;
@@ -376,7 +381,7 @@ window.nativo = {
     }
   }
 };
-for (const op of ['semgrupos', 'longas', 'musica', 'musicatamanho']) $(op).onchange = () => Android.ligarOpcao(op, $(op).checked);
+for (const op of ['semgrupos', 'longas', 'musica', 'semvalor', 'dormir', 'trabalho', 'sabado']) $(op).onchange = () => Android.ligarOpcao(op, $(op).checked);
 
 // Ajustes: ficam guardados no celular e vao para o relogio so quando voce salva.
 const CAMPOS = ['agua-on', 'agua-min', 'agua-ini', 'agua-fim', 'mexer-on', 'mexer-min', 'mexer-ini', 'mexer-fim', 'meta', 'altura', 'peso', 'nasc', 'sexo'];
@@ -422,11 +427,9 @@ desenharSemana();
 $('conectar').onclick = () => { $('lista').textContent = ''; Android.procurar(); };
 $('acesso').onclick = () => Android.abrirAcesso();
 $('info').onclick = () => Android.abrirInfo();
-$('testar-musica').onclick = () => { Android.testarMusica(); status('Música de teste enviada. Abra a tela de música do relógio.'); };
-$('esquecer-botoes').onclick = () => { Android.esquecerBotoes(); nativo.sincronizar(); };
-for (const b of document.querySelectorAll('[data-ensinar]')) b.onclick = () => {
-  Android.ensinar(b.dataset.ensinar);
-  $('ensino').textContent = 'Agora toque em "' + b.textContent + '" no relógio.';
+$('salvar-silencio').onclick = () => {
+  const ok = Android.salvarSilencio(...HORAS.map(h => $(h).value), $('contatos').value.trim());
+  status(ok ? 'Horários salvos.' : 'Preencha os quatro horários.');
 };
 $('testar').onclick = () => { Android.testarNotificacao(); status('Teste enviado. Olhe o relógio.'); };
 setInterval(() => { if (!document.hidden) lerTudo(); }, 60000);
