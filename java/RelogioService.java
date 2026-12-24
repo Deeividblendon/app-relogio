@@ -37,7 +37,6 @@ public class RelogioService extends Service {
     interface Ouvinte {
         void estado(String texto, boolean conectado);
         void recebido(byte[] b);
-        void aprendeu(String acao);
     }
 
     static volatile RelogioService atual;
@@ -294,7 +293,6 @@ public class RelogioService extends Service {
                 enviar(Quadros.montar(0x67, Quadros.GRAVAR, new byte[] {2})); // celular Android
                 mudar("Conectado");
                 ajustarConsumo();
-                if (Musica.atual != null) Musica.atual.reenviar();
             });
         }
 
@@ -312,10 +310,8 @@ public class RelogioService extends Service {
             byte[] b = c.getValue().clone();
             main.post(() -> {
                 if (g != gatt) return;
-                String nova = Musica.receber(RelogioService.this, b);
-                if (ouvinte == null) return;
-                ouvinte.recebido(b);
-                if (nova != null) ouvinte.aprendeu(nova);
+                Musica.receber(RelogioService.this, b);
+                if (ouvinte != null) ouvinte.recebido(b);
             });
         }
     };
@@ -332,7 +328,7 @@ public class RelogioService extends Service {
 
     private void proximo() {
         if (escrevendo || escrita == null) return;
-        boolean quer = ouvinte != null || Musica.precisaAvisos(this);
+        boolean quer = ouvinte != null || Musica.precisaAvisos();
         if (quer != avisosLigados) {
             BluetoothGattDescriptor d = gatt.getService(SERVICO).getCharacteristic(AVISO).getDescriptor(CCCD);
             d.setValue(quer ? BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE : BluetoothGattDescriptor.DISABLE_NOTIFICATION_VALUE);

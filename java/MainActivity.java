@@ -13,6 +13,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
@@ -86,11 +87,6 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
     @Override
     public void recebido(byte[] b) {
         js("nativo.recebido('" + Quadros.hex(b) + "')");
-    }
-
-    @Override
-    public void aprendeu(String acao) {
-        js("nativo.aprendeu('" + acao + "')");
     }
 
     private void js(String codigo) {
@@ -204,13 +200,15 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
                 o.put("versao", versao());
                 o.put("semgrupos", Apps.opcao(MainActivity.this, "semgrupos"));
                 o.put("musica", Apps.opcao(MainActivity.this, "musica"));
-                o.put("musicatamanho", Apps.opcao(MainActivity.this, "musicatamanho"));
                 o.put("tocando", Musica.atual == null ? "" : Musica.atual.agora);
-                o.put("botoes", Musica.botoes(MainActivity.this).size());
+                for (String op : new String[] {"semvalor", "dormir", "trabalho", "sabado"}) o.put(op, Apps.opcao(MainActivity.this, op));
+                SharedPreferences p = Apps.prefs(MainActivity.this);
+                for (String k : new String[] {"dormir_ini", "dormir_fim", "trabalho_ini", "trabalho_fim", "contatos"}) o.put(k, p.getString(k, ""));
                 o.put("longas", Apps.opcao(MainActivity.this, "longas"));
                 o.put("acesso", liberados != null && liberados.contains(meu));
                 JSONArray apps = new JSONArray();
                 for (Map.Entry<String, Object[]> e : Apps.TODOS.entrySet()) {
+                    if (!instalado(e.getKey())) continue;
                     apps.put(new JSONObject().put("pacote", e.getKey()).put("nome", e.getValue()[0])
                             .put("ligado", Apps.ligado(MainActivity.this, e.getKey())));
                 }
@@ -219,6 +217,15 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
                 throw new IllegalStateException(e);
             }
             return o.toString();
+        }
+
+        private boolean instalado(String pacote) {
+            try {
+                getPackageManager().getPackageInfo(pacote, 0);
+                return true;
+            } catch (PackageManager.NameNotFoundException e) {
+                return false;
+            }
         }
 
         @JavascriptInterface
@@ -266,29 +273,22 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
 
         @JavascriptInterface
         public void ligarOpcao(String nome, boolean ligado) {
-            if (!Arrays.asList("semgrupos", "longas", "musica", "musicatamanho").contains(nome)) return;
+            if (!Arrays.asList("semgrupos", "longas", "musica", "semvalor", "dormir", "trabalho", "sabado").contains(nome)) return;
             Apps.prefs(MainActivity.this).edit().putBoolean("op_" + nome, ligado).apply();
-            if (nome.startsWith("musica")) main.post(() -> {
-                if (Musica.atual != null) Musica.atual.reenviar();
+            if (nome.equals("musica")) main.post(() -> {
+                if (Musica.atual != null) Musica.atual.atualizar();
             });
         }
 
+        /** Horarios "HH:MM" e nomes separados por virgula. Devolve false se algum horario estiver errado. */
         @JavascriptInterface
-        public void ensinar(String acao) {
-            boolean vale = Arrays.asList("play", "proxima", "anterior", "mais", "menos").contains(acao);
-            Musica.ensinando = vale ? acao : null;
-        }
-
-        @JavascriptInterface
-        public void esquecerBotoes() {
-            Musica.ensinando = null;
-            Musica.esquecerBotoes(MainActivity.this);
-        }
-
-        @JavascriptInterface
-        public void testarMusica() {
-            RelogioService s = RelogioService.atual;
-            if (s != null) Musica.mandar(MainActivity.this, s, "Música de teste", "Meu relógio");
+        public boolean salvarSilencio(String dormirIni, String dormirFim, String trabalhoIni, String trabalhoFim, String contatos) {
+            for (String h : new String[] {dormirIni, dormirFim, trabalhoIni, trabalhoFim}) if (Filtros.minutos(h) < 0) return false;
+            Apps.prefs(MainActivity.this).edit()
+                    .putString("dormir_ini", dormirIni).putString("dormir_fim", dormirFim)
+                    .putString("trabalho_ini", trabalhoIni).putString("trabalho_fim", trabalhoFim)
+                    .putString("contatos", contatos).apply();
+            return true;
         }
 
         @JavascriptInterface

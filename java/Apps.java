@@ -24,6 +24,19 @@ final class Apps {
         TODOS.put("com.samsung.android.messaging", new Object[] {"Mensagens da Samsung (SMS)", 3});
         TODOS.put("com.linkedin.android", new Object[] {"LinkedIn", 17});
         TODOS.put("com.twitter.android", new Object[] {"X", 8});
+        // O terceiro item e a regra do app. Os sem regra repassam tudo.
+        // banco: so dinheiro recebido. corrida: um aviso por etapa. diario: um por dia. agenda e nome: tudo.
+        TODOS.put("br.com.intermedium", new Object[] {"Inter", 19, "banco"});
+        TODOS.put("br.com.bb.android", new Object[] {"Banco do Brasil", 19, "banco"});
+        TODOS.put("com.nu.production", new Object[] {"Nubank", 19, "banco"});
+        TODOS.put("com.picpay", new Object[] {"PicPay", 19, "banco"});
+        TODOS.put("com.votorantim.bvpd", new Object[] {"Banco BV", 19, "banco"});
+        TODOS.put("br.gov.caixa.tem", new Object[] {"CAIXA Tem", 19, "banco"});
+        TODOS.put("com.taxis99", new Object[] {"99", 19, "corrida"});
+        TODOS.put("com.google.android.calendar", new Object[] {"Agenda do Google", 19, "agenda"});
+        TODOS.put("com.samsung.android.calendar", new Object[] {"Agenda da Samsung", 19, "agenda"});
+        TODOS.put("com.anthropic.claude", new Object[] {"Claude", 19, "nome"});
+        TODOS.put("com.duolingo", new Object[] {"Duolingo", 19, "diario"});
     }
 
     private Apps() {}
@@ -33,7 +46,7 @@ final class Apps {
     }
 
     static boolean ligado(Context c, String pacote) {
-        return TODOS.containsKey(pacote) && prefs(c).getBoolean("app_" + pacote, pacote.equals("com.whatsapp"));
+        return TODOS.containsKey(pacote) && prefs(c).getBoolean("app_" + pacote, pacote.equals("com.whatsapp") || regra(pacote) != null);
     }
 
     static boolean opcao(Context c, String nome) {
@@ -43,6 +56,15 @@ final class Apps {
     /** O relogio com certeza aceita 120 bytes. 200 e opcional, ate ser testado. */
     static int maxTexto(Context c) {
         return opcao(c, "longas") ? 200 : 120;
+    }
+
+    static String regra(String pacote) {
+        Object[] a = TODOS.get(pacote);
+        return a != null && a.length > 2 ? (String) a[2] : null;
+    }
+
+    static String nome(String pacote) {
+        return (String) TODOS.get(pacote)[0];
     }
 
     static int tipo(String pacote) {

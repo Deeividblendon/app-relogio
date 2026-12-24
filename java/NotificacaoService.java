@@ -4,6 +4,7 @@ import android.app.Notification;
 import android.os.Bundle;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -34,18 +35,47 @@ public class NotificacaoService extends NotificationListenerService {
 
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
-        if (!Apps.ligado(this, sbn.getPackageName()) || sbn.isOngoing()) return;
+        String pacote = sbn.getPackageName();
+        if (!Apps.ligado(this, pacote)) return;
+        String regra = Apps.regra(pacote);
+        // A corrida e o compromisso podem vir como notificacao fixa. Nos outros apps, a fixa e so progresso.
+        if (sbn.isOngoing() && !"corrida".equals(regra) && !"agenda".equals(regra)) return;
         Notification n = sbn.getNotification();
         if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;
         Bundle e = n.extras;
         if (Apps.opcao(this, "semgrupos") && grupo(e)) return;
-        CharSequence titulo = e.getCharSequence(Notification.EXTRA_TITLE);
-        CharSequence texto = e.getCharSequence(Notification.EXTRA_TEXT);
-        if (titulo == null || texto == null || texto.length() == 0) return;
-        String conteudo = titulo + "\n" + texto;
-        if (conteudo.equals(ultimas.put(sbn.getKey(), conteudo))) return;
+        String titulo = texto(e, Notification.EXTRA_TITLE), texto = texto(e, Notification.EXTRA_TEXT);
+        if (regra == null ? titulo.isEmpty() || texto.isEmpty() : titulo.isEmpty() && texto.isEmpty()) return;
+
+        String quem = titulo, chave = sbn.getKey(), conteudo = titulo + "\n" + texto;
+        if (regra != null) {
+            // O icone destes apps no relogio e generico, entao o nome do app vira o titulo.
+            String tudo = titulo.isEmpty() ? texto : texto.isEmpty() ? titulo : titulo + ". " + texto;
+            if (regra.equals("banco")) {
+                if (!Filtros.entrada(tudo)) return;
+                if (Apps.opcao(this, "semvalor")) tudo = Filtros.semValor(tudo);
+            } else if (regra.equals("corrida")) {
+                String etapa = Filtros.corrida(tudo);
+                if (etapa == null) return;
+                // O tempo de chegada muda a cada minuto: so avisa quando a etapa muda.
+                chave = pacote;
+                conteudo = etapa;
+            } else if (regra.equals("diario")) {
+                chave = pacote;
+                conteudo = LocalDate.now().toString();
+            }
+            titulo = Apps.nome(pacote);
+            texto = tudo;
+        }
+        if (conteudo.equals(ultimas.put(chave, conteudo))) return;
+        if (Silencio.cala(this, quem)) return;
         RelogioService s = RelogioService.atual;
-        if (s != null) s.enviar(Quadros.notificacao(Apps.tipo(sbn.getPackageName()), titulo.toString(), texto.toString(), Apps.maxTexto(this)));
+        if (s != null) s.enviar(Quadros.notificacao(Apps.tipo(pacote), titulo, texto, Apps.maxTexto(this)));
+    }
+
+    private static String texto(Bundle e, String campo) {
+        CharSequence t = e.getCharSequence(campo);
+        return t == null ? "" : t.toString().trim();
     }
 
     private static boolean grupo(Bundle e) {
@@ -56,5 +86,7 @@ public class NotificacaoService extends NotificationListenerService {
     @Override
     public void onNotificationRemoved(StatusBarNotification sbn) {
         ultimas.remove(sbn.getKey());
+        // Acabou a corrida: a proxima comeca do zero.
+        if ("corrida".equals(Apps.regra(sbn.getPackageName())) && sbn.isOngoing()) ultimas.remove(sbn.getPackageName());
     }
 }
