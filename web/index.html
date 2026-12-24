@@ -20,7 +20,13 @@
   [hidden] { display: none !important; }
   #lista button { margin-top: 10px; text-align: left; }
   label.app { display: flex; justify-content: space-between; align-items: center; min-height: 48px; border-top: 1px solid #26303a; }
-  label.app input { width: 24px; height: 24px; accent-color: #3fa9f5; }
+  label.app input[type=checkbox] { width: 24px; height: 24px; accent-color: #3fa9f5; }
+  label.app input:not([type=checkbox]), label.app select { width: 150px; min-height: 40px; padding: 6px 10px; border: 1px solid #3a4753; border-radius: 8px; background: #1a2128; color: #eef2f5; font: inherit; color-scheme: dark; }
+  .semana { list-style: none; margin: 8px 0 0; padding: 0; font-variant-numeric: tabular-nums; }
+  .semana li { display: grid; grid-template-columns: 48px 1fr 86px 70px; gap: 8px; padding: 8px 0; border-top: 1px solid #26303a; font-size: 13px; white-space: nowrap; }
+  .semana li span:nth-child(n+3) { color: #a9b5bf; }
+  #semana { width: 100%; height: 130px; display: block; }
+  details h2 { margin-top: 4px; }
   .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
   .principal { margin: 20px 0 14px; }
   .principal b { display: block; font-size: 56px; line-height: 1.05; font-variant-numeric: tabular-nums; }
@@ -36,7 +42,7 @@
 </head>
 <body>
 <main>
-  <header><h1>Meu relógio</h1><span class="fraco">App</span></header>
+  <header><h1>Meu relógio</h1><span id="versao" class="fraco"></span></header>
   <div id="status" role="status">Desconectado</div>
   <button id="conectar" class="pri">Procurar relógio</button>
   <div id="lista"></div>
@@ -45,7 +51,7 @@
   <dl>
     <div><dt>Distância</dt><dd id="v-dist">--</dd></div>
     <div><dt>Calorias</dt><dd id="v-kcal">--</dd></div>
-    <div><dt>Batimentos</dt><dd id="v-bpm">--</dd></div>
+    <div><dt id="r-bpm">Batimentos</dt><dd id="v-bpm">--</dd></div>
     <div><dt>Oxigênio</dt><dd id="v-spo2">--</dd></div>
     <div><dt>Pressão</dt><dd id="v-pa">--</dd></div>
     <div><dt>Bateria</dt><dd id="v-bat">--</dd></div>
@@ -57,6 +63,10 @@
   <svg id="grafico" viewBox="0 0 480 130" role="img" aria-label="Batimentos por meia hora"></svg>
   <div id="g-info" class="fraco">Sem leituras ainda</div>
 
+  <h2>Últimos 7 dias</h2>
+  <svg id="semana" viewBox="0 0 480 130" role="img" aria-label="Passos por dia"></svg>
+  <ul id="dias" class="semana"></ul>
+
   <div class="dupla">
     <button id="atualizar" disabled>Atualizar</button>
     <button id="hora" disabled>Acertar hora</button>
@@ -66,6 +76,39 @@
   <p class="fraco">A medição automática grava batimentos durante o dia para preencher o gráfico. Gasta mais bateria do relógio.</p>
   <p class="fraco">Os dados ficam só neste celular. O app não usa internet. Valores de saúde de relógio são estimativas, não servem para diagnóstico.</p>
 
+  <details>
+    <summary>Lembretes do relógio</summary>
+    <p class="fraco">Depois de salvos, funcionam sozinhos no relógio, mesmo longe do celular.</p>
+    <label class="app">Beber água<input type="checkbox" id="agua-on"></label>
+    <label class="app">A cada (minutos)<input type="number" id="agua-min" min="5" max="240" step="5" value="60"></label>
+    <label class="app">Das<input type="time" id="agua-ini" value="08:00"></label>
+    <label class="app">Até<input type="time" id="agua-fim" value="20:00"></label>
+    <label class="app">Levantar e andar<input type="checkbox" id="mexer-on"></label>
+    <label class="app">A cada (minutos)<input type="number" id="mexer-min" min="5" max="240" step="5" value="60"></label>
+    <label class="app">Das<input type="time" id="mexer-ini" value="08:00"></label>
+    <label class="app">Até<input type="time" id="mexer-fim" value="18:00"></label>
+    <div class="dupla"><button id="salvar-lembretes" disabled>Salvar no relógio</button></div>
+  </details>
+
+  <details>
+    <summary>Meta e perfil</summary>
+    <label class="app">Meta de passos<input type="number" id="meta" min="1000" max="50000" step="500" value="8000"></label>
+    <div class="dupla"><button id="salvar-meta" disabled>Salvar meta</button></div>
+    <p class="fraco">O relógio usa o perfil para calcular distância e calorias. Fica só no celular e no relógio.</p>
+    <label class="app">Altura (cm)<input type="number" id="altura" min="100" max="230"></label>
+    <label class="app">Peso (kg)<input type="number" id="peso" min="30" max="250"></label>
+    <label class="app">Nascimento<input type="date" id="nasc"></label>
+    <label class="app">Sexo<select id="sexo"><option value="1">Masculino</option><option value="0">Feminino</option></select></label>
+    <div class="dupla"><button id="salvar-perfil" disabled>Salvar perfil</button></div>
+  </details>
+
+  <details>
+    <summary>Testar botão do relógio</summary>
+    <p class="fraco">Abre o modo câmera no relógio. Toque no botão de foto dele e veja se o número sobe aqui. Nenhuma foto é tirada.</p>
+    <div class="principal"><b id="toques">0</b><span class="fraco">toques recebidos</span></div>
+    <div class="dupla"><button id="botao-abrir" disabled>Começar</button><button id="botao-fechar" disabled>Terminar</button></div>
+  </details>
+
   <h2>Notificações no relógio</h2>
   <div id="sem-acesso">
     <p class="fraco">Falta liberar a leitura de notificações. Se o Android bloquear, abra as informações do app, toque nos três pontos e em "Permitir configurações restritas".</p>
@@ -73,6 +116,8 @@
   </div>
   <div id="apps"></div>
   <p id="leve" class="fraco" hidden>Esta é a versão leve, que não lê as notificações do celular. O teste abaixo mostra se o relógio aceita mensagens do app.</p>
+  <label id="l-grupos" class="app">Silenciar grupos<input type="checkbox" id="semgrupos"></label>
+  <label class="app">Mensagens longas (em teste)<input type="checkbox" id="longas"></label>
   <div class="dupla"><button id="testar" disabled>Enviar teste</button></div>
 
   <details>
@@ -82,15 +127,17 @@
   </details>
 </main>
 <script>
-const NOMES = { 0x3e: 'FIRMWARE', 0x43: 'HORA', 0x48: 'BATERIA', 0x4f: 'SONO', 0x51: 'PASSOS', 0x5c: 'BATIMENTO MEDIDO', 0x5d: 'PRESSAO MEDIDA', 0x5e: 'OXIGENIO MEDIDO', 0x62: 'MEDICAO AUTOMATICA', 0x5f: 'BATIMENTOS DO DIA', 0x60: 'OXIGENIO DO DIA', 0x69: 'RESUMO DO DIA', 0x6b: 'PRESSAO DO DIA' };
-const LEITURAS = [[0x48, 0], [0x51, 0], [0x69, 0], [0x5f, 0], [0x4f, 0], [0x4f, 1]];
-const BOTOES = ['atualizar', 'hora', 'ligar', 'desligar', 'testar'];
+const NOMES = { 0x3e: 'FIRMWARE', 0x43: 'HORA', 0x48: 'BATERIA', 0x41: 'PERFIL', 0x49: 'META', 0x4b: 'HISTORICO', 0x4f: 'SONO', 0x56: 'LEMBRETE LEVANTAR', 0x57: 'LEMBRETE AGUA', 0x64: 'BOTAO', 0x51: 'PASSOS', 0x5c: 'BATIMENTO MEDIDO', 0x5d: 'PRESSAO MEDIDA', 0x5e: 'OXIGENIO MEDIDO', 0x62: 'MEDICAO AUTOMATICA', 0x5f: 'BATIMENTOS DO DIA', 0x60: 'OXIGENIO DO DIA', 0x69: 'RESUMO DO DIA', 0x6b: 'PRESSAO DO DIA' };
+const LEITURAS = [[0x48, 0], [0x51, 0], [0x69, 0], [0x5f, 0]];
+// Sono e historico mudam pouco: so uma vez por conexao. No sono, o numero e o dia da semana.
+const LEITURAS_RARAS = [[0x4b, 0], ...[0, 1, 2, 3, 4, 5, 6].map(d => [0x4f, d])];
+const BOTOES = ['atualizar', 'hora', 'ligar', 'desligar', 'testar', 'salvar-lembretes', 'salvar-meta', 'salvar-perfil', 'botao-abrir', 'botao-fechar'];
 const $ = id => document.getElementById(id);
 const hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join(' ');
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const u32 = (d, i) => (d[i] | d[i + 1] << 8 | d[i + 2] << 16 | d[i + 3] << 24) >>> 0;
 const num = (n, casas = 0) => n.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
-let linhas = [], escrita = false, resto = [], ocupado = false, ultima = '';
+let linhas = [], escrita = false, resto = [], ocupado = false, ultima = '', raras = false, bpmVivo = null, toques = 0;
 
 function log(t) {
   linhas.push(new Date().toLocaleTimeString('pt-BR') + '  ' + t);
@@ -128,7 +175,48 @@ function receber(b) {
     tratar(cmd, d);
   }
 }
+// Historico: um registro por dia, guardado no proprio celular.
+let historico = {};
+try { historico = JSON.parse(localStorage.getItem('historico')) || {}; } catch (e) { log('Historico ilegivel, comecando de novo'); }
+const dois = n => String(n).padStart(2, '0');
+const chave = d => d.getFullYear() + '-' + dois(d.getMonth() + 1) + '-' + dois(d.getDate());
+const chaveRelogio = ts => new Date(ts * 1000).toISOString().slice(0, 10); // o relogio conta a hora local
+function guardar(dia, dados) {
+  const antes = historico[dia] || {};
+  // Passos so crescem durante o dia: fica o maior valor visto.
+  if (antes.passos > dados.passos) delete dados.passos;
+  historico[dia] = { ...antes, ...dados };
+  const velhos = Object.keys(historico).sort().slice(0, -400);
+  velhos.forEach(k => delete historico[k]);
+  try { localStorage.setItem('historico', JSON.stringify(historico)); } catch (e) { log('Nao gravou o historico: ' + e.message); }
+  desenharSemana();
+}
+function desenharSemana() {
+  const meta = Number($('meta').value) || 8000, dias = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setHours(12); d.setDate(d.getDate() - i);
+    dias.push({ d, nome: d.toLocaleDateString('pt-BR', { weekday: 'short' }).slice(0, 3), ...(historico[chave(d)] || {}) });
+  }
+  const max = Math.max(meta, ...dias.map(x => x.passos || 0)) * 1.05, Y = v => 104 - v / max * 98;
+  let s = `<line x1="10" y1="${Y(meta)}" x2="470" y2="${Y(meta)}" stroke="#a9b5bf" stroke-dasharray="4 5"/><line x1="10" y1="104" x2="470" y2="104" stroke="#3a4753"/>`;
+  dias.forEach((x, i) => {
+    const cx = 43 + i * 65.5;
+    if (x.passos) s += `<rect x="${cx - 17}" y="${Y(x.passos)}" width="34" height="${104 - Y(x.passos)}" rx="4" fill="${x.passos >= meta ? '#5fd38d' : '#3fa9f5'}"/>`;
+    s += `<text x="${cx}" y="124" text-anchor="middle" fill="#a9b5bf" font-size="14">${x.nome}</text>`;
+  });
+  $('semana').innerHTML = s;
+  $('dias').textContent = '';
+  for (const x of dias.reverse()) {
+    if (!x.passos && !x.sono && !x.bpmMin) continue;
+    const li = document.createElement('li');
+    const textos = [x.nome + ' ' + x.d.getDate(), x.passos ? num(x.passos) + ' passos' : '--', x.bpmMin ? x.bpmMin + ' a ' + x.bpmMax + ' bpm' : '', x.sono ? horas(x.sono) + ' sono' : ''];
+    for (const t of textos) { const e = document.createElement('span'); e.textContent = t; li.append(e); }
+    $('dias').append(li);
+  }
+}
+const horas = m => Math.floor(m / 60) + 'h' + dois(m % 60);
 function atividade(passos, dist, kcal) {
+  guardar(chave(new Date()), { passos, dist, kcal });
   valor('passos', num(passos));
   valor('dist', num(dist / 10000, 2) + ' km');
   valor('kcal', num(kcal / 10) + ' kcal');
@@ -143,24 +231,49 @@ function tratar(cmd, d) {
   if (cmd === 0x5e && d[0]) valor('spo2', d[0] + '%');
   if (cmd === 0x4f) sono(d);
   if (cmd === 0x69 && d.length >= 16) {
-    if (d[12]) valor('bpm', d[12] + ' bpm');
+    if (d[12] && $('v-bpm').textContent === '--') valor('bpm', d[12] + ' bpm');
     if (d[13]) valor('spo2', d[13] + '%');
     if (d[14] && d[15]) valor('pa', d[14] + '/' + d[15]);
   }
-  if (cmd === 0x5c && d[0]) valor('bpm', d[0] + ' bpm');
+  if (cmd === 0x5c && d[0]) { bpmVivo = { y: d[0], quando: new Date() }; mostrarBpm(d[0], bpmVivo.quando); }
+  if (cmd === 0x64 && d[0] === 1) { $('toques').textContent = ++toques; }
+  if (cmd === 0x4b) dias7(d);
   if (cmd === 0x5f && d.length >= 48) desenhar(d.slice(-48));
 }
-// Sono: inicio e fim (4 bytes cada), depois pares de fase (0 acordado, 1 leve, 2 profundo) e minutos.
+// Sono: minutos acordado, leve e profundo; inicio; fim (4 bytes cada). Depois vem o detalhe por fase.
 function sono(d) {
-  if (d.length < 10) return;
-  const total = u32(d, 4) - u32(d, 0);
+  if (d.length < 20) return;
+  const inicio = u32(d, 12), fim = u32(d, 16), total = fim - inicio;
   if (total <= 0 || total > 86400) return;
-  let min = 0;
-  for (let i = 8; i + 1 < d.length; i += 2) if (d[i]) min += d[i + 1];
-  if (min) valor('sono', Math.floor(min / 60) + 'h' + String(min % 60).padStart(2, '0'));
+  let min = u32(d, 4) + u32(d, 8);
+  if (min * 60 > total + 600) { // totais estranhos: soma pelas fases
+    min = 0;
+    for (let i = 20; i + 1 < d.length; i += 2) if (d[i]) min += d[i + 1];
+  }
+  if (!min) return;
+  const dia = chaveRelogio(fim), idade = (Date.now() - Date.parse(dia + 'T12:00')) / 86400000;
+  if (idade > 9 || idade < -1) return;
+  guardar(dia, { sono: min });
+  if (dia === chave(new Date())) valor('sono', horas(min));
+}
+function mostrarBpm(y, quando) {
+  valor('bpm', y + ' bpm');
+  $('r-bpm').textContent = 'Batimentos às ' + quando.toTimeString().slice(0, 5);
+}
+// Resumo de um dia anterior: horario, passos, distancia, calorias e duracao, com 4 bytes cada.
+function dias7(d) {
+  if (d.length < 20) return;
+  const dia = chaveRelogio(u32(d, 0)), passos = u32(d, 4);
+  const idade = (Date.now() - Date.parse(dia + 'T12:00')) / 86400000;
+  if (idade > 0.5 && idade < 9 && passos > 0 && passos < 100000) guardar(dia, { passos });
 }
 function desenhar(p) {
   const v = p.map((y, i) => ({ i, y })).filter(o => o.y >= 30 && o.y <= 220);
+  if (v.length) {
+    const u = v[v.length - 1], q = new Date(); q.setHours(Math.floor(u.i / 2), u.i % 2 * 30, 0, 0);
+    if (!bpmVivo || bpmVivo.quando < q) mostrarBpm(u.y, q);
+    guardar(chave(new Date()), { bpmMin: Math.min(...v.map(o => o.y)), bpmMax: Math.max(...v.map(o => o.y)) });
+  }
   if (!v.length) { $('g-info').textContent = 'Sem batimentos gravados hoje. Ligue a medição automática abaixo e use o relógio no pulso.'; $('grafico').innerHTML = ''; return; }
   const ys = v.map(o => o.y), min = Math.min(...ys) - 5, max = Math.max(...ys) + 5;
   const X = i => 10 + i * 460 / 47, Y = y => 105 - (y - min) * 95 / (max - min);
@@ -179,7 +292,9 @@ async function lerTudo() {
   if (!escrita || ocupado) return;
   ocupado = true;
   try {
-    for (const [cmd, dia] of LEITURAS) {
+    const lista = raras ? LEITURAS : [...LEITURAS, ...LEITURAS_RARAS];
+    raras = true;
+    for (const [cmd, dia] of lista) {
       if (!escrita) break;
       await enviar(montar(cmd, 1, [dia]));
       await espera(500);
@@ -192,7 +307,7 @@ async function lerTudo() {
 function mostrarEstado(texto, conectado) {
   const novo = conectado && !escrita;
   escrita = conectado;
-  if (!conectado) resto = [];
+  if (!conectado) { resto = []; raras = false; }
   if (texto !== 'Conectado' || novo) { status(texto); log(texto); }
   for (const id of BOTOES) $(id).disabled = !conectado;
   $('conectar').hidden = conectado;
@@ -216,6 +331,10 @@ window.nativo = {
     mostrarEstado(s.texto, s.conectado);
     log('Quedas de conexao desde que o app ligou: ' + s.quedas);
     $('conectar').textContent = s.salvo ? 'Trocar de relógio' : 'Procurar relógio';
+    $('versao').textContent = 'Versão ' + s.versao + (s.temNotificacoes ? '' : ' leve');
+    $('semgrupos').checked = s.semgrupos;
+    $('longas').checked = s.longas;
+    $('l-grupos').hidden = !s.temNotificacoes;
     $('sem-acesso').hidden = s.acesso || !s.temNotificacoes;
     $('leve').hidden = s.temNotificacoes;
     $('apps').textContent = '';
@@ -228,6 +347,49 @@ window.nativo = {
     }
   }
 };
+for (const op of ['semgrupos', 'longas']) $(op).onchange = () => Android.ligarOpcao(op, $(op).checked);
+
+// Ajustes: ficam guardados no celular e vao para o relogio so quando voce salva.
+const CAMPOS = ['agua-on', 'agua-min', 'agua-ini', 'agua-fim', 'mexer-on', 'mexer-min', 'mexer-ini', 'mexer-fim', 'meta', 'altura', 'peso', 'nasc', 'sexo'];
+try {
+  const a = JSON.parse(localStorage.getItem('ajustes')) || {};
+  for (const c of CAMPOS) if (c in a) $(c)[$(c).type === 'checkbox' ? 'checked' : 'value'] = a[c];
+} catch (e) { log('Ajustes ilegiveis, usando o padrao'); }
+function gravarAjustes() {
+  const a = {};
+  for (const c of CAMPOS) a[c] = $(c).type === 'checkbox' ? $(c).checked : $(c).value;
+  try { localStorage.setItem('ajustes', JSON.stringify(a)); } catch (e) { log('Nao gravou os ajustes: ' + e.message); }
+}
+const entre = (id, min, max) => { const n = Number($(id).value); return Number.isInteger(n) && n >= min && n <= max ? n : null; };
+function lembrete(nome) {
+  const min = entre(nome + '-min', 5, 240), ini = $(nome + '-ini').value, fim = $(nome + '-fim').value;
+  if (!min || !ini || !fim || ini >= fim) return null;
+  return [$(nome + '-on').checked ? 1 : 0, min, ...ini.split(':').map(Number), ...fim.split(':').map(Number)];
+}
+$('salvar-lembretes').onclick = async () => {
+  const agua = lembrete('agua'), mexer = lembrete('mexer');
+  if (!agua || !mexer) { status('Confira os lembretes: de 5 a 240 minutos, com início antes do fim.'); return; }
+  gravarAjustes();
+  await comando('salvar-lembretes', montar(0x57, 2, agua), 'Salvando...');
+  await comando('salvar-lembretes', montar(0x56, 2, mexer), 'Lembretes enviados ao relógio.');
+};
+$('salvar-meta').onclick = () => {
+  const m = entre('meta', 1000, 50000);
+  if (!m) { status('A meta precisa ficar entre 1.000 e 50.000 passos.'); return; }
+  gravarAjustes(); desenharSemana();
+  comando('salvar-meta', montar(0x49, 2, [m & 255, m >>> 8 & 255, m >>> 16 & 255, m >>> 24 & 255]), 'Meta de ' + num(m) + ' passos enviada.');
+};
+$('salvar-perfil').onclick = () => {
+  const alt = entre('altura', 100, 230), peso = entre('peso', 30, 250), n = $('nasc').value.split('-').map(Number), h = new Date();
+  const idade = h.getFullYear() - n[0] - (h.getMonth() + 1 < n[1] || (h.getMonth() + 1 === n[1] && h.getDate() < n[2]) ? 1 : 0);
+  if (!alt || !peso || !(idade >= 5 && idade <= 110)) { status('Confira altura, peso (sem vírgula) e nascimento.'); return; }
+  gravarAjustes();
+  // sexo, altura, peso, idade, dia, mes, ano (2 bytes), tom de pele (0 = padrao)
+  comando('salvar-perfil', montar(0x41, 2, [Number($('sexo').value), alt, peso, idade, n[2], n[1], n[0] & 255, n[0] >>> 8, 0]), 'Perfil enviado ao relógio.');
+};
+$('botao-abrir').onclick = () => { toques = 0; $('toques').textContent = 0; comando('botao-abrir', montar(0x64, 2, [2]), 'Toque no botão de foto do relógio.'); };
+$('botao-fechar').onclick = () => comando('botao-fechar', montar(0x64, 2, [0]), 'Teste encerrado.');
+desenharSemana();
 $('conectar').onclick = () => { $('lista').textContent = ''; Android.procurar(); };
 $('acesso').onclick = () => Android.abrirAcesso();
 $('info').onclick = () => Android.abrirInfo();
