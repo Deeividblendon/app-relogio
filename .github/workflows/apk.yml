@@ -1,0 +1,32 @@
+name: Gerar APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: apk
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Guardar a chave de assinatura entre versoes
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: chave-debug-v1
+      - run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Publicar o APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/outputs/apk/debug/*.apk meu-relogio.apk
+          gh release create "v1.${{ github.run_number }}" meu-relogio.apk --title "Versao 1.${{ github.run_number }}" --notes "APK gerado automaticamente."
