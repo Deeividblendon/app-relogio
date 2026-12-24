@@ -72,6 +72,7 @@
     <div class="dupla"><button id="acesso">Liberar leitura</button><button id="info">Informações do app</button></div>
   </div>
   <div id="apps"></div>
+  <p id="leve" class="fraco" hidden>Esta é a versão leve, que não lê as notificações do celular. O teste abaixo mostra se o relógio aceita mensagens do app.</p>
   <div class="dupla"><button id="testar" disabled>Enviar teste</button></div>
 
   <details>
@@ -214,9 +215,10 @@ window.nativo = {
     const s = JSON.parse(Android.situacao());
     mostrarEstado(s.texto, s.conectado);
     $('conectar').textContent = s.salvo ? 'Trocar de relógio' : 'Procurar relógio';
-    $('sem-acesso').hidden = s.acesso;
+    $('sem-acesso').hidden = s.acesso || !s.temNotificacoes;
+    $('leve').hidden = s.temNotificacoes;
     $('apps').textContent = '';
-    for (const a of s.apps) {
+    for (const a of s.temNotificacoes ? s.apps : []) {
       const l = document.createElement('label'), c = document.createElement('input');
       l.className = 'app'; l.textContent = a.nome;
       c.type = 'checkbox'; c.checked = a.ligado;
