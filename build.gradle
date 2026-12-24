@@ -14,6 +14,13 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    // leve: sem leitura de notificacoes. completo: com leitura de notificacoes.
+    flavorDimensions = ['versao']
+    productFlavors {
+        leve { dimension 'versao' }
+        completo { dimension 'versao' }
+    }
+    sourceSets.completo.manifest.srcFile 'completo/AndroidManifest.xml'
     sourceSets.main {
         manifest.srcFile 'AndroidManifest.xml'
         java.srcDirs = ['java']
