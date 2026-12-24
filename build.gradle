@@ -29,7 +29,7 @@ android {
         minSdk 31
         targetSdk 34
         versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
-        versionName "1.${versionCode}"
+        versionName "2.${versionCode - 10}" // a geracao 10 do GitHub Actions e a versao 2.0
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
