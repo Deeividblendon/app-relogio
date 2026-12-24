@@ -28,5 +28,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp build/outputs/apk/debug/*.apk meu-relogio.apk
-          gh release create "v1.${{ github.run_number }}" meu-relogio.apk --title "Versao 1.${{ github.run_number }}" --notes "APK gerado automaticamente."
+          cp build/outputs/apk/leve/debug/*.apk meu-relogio.apk && cp build/outputs/apk/completo/debug/*.apk meu-relogio-completo.apk
+          gh release create "v1.${{ github.run_number }}" meu-relogio*.apk --title "Versao 1.${{ github.run_number }}" --notes "APK gerado automaticamente."
