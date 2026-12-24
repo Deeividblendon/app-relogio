@@ -75,10 +75,6 @@
   <p id="leve" class="fraco" hidden>Esta é a versão leve, que não lê as notificações do celular. O teste abaixo mostra se o relógio aceita mensagens do app.</p>
   <div class="dupla"><button id="testar" disabled>Enviar teste</button></div>
 
-  <h2>Descobrir os ícones</h2>
-  <p class="fraco">Cada toque manda um número ao relógio com um ícone diferente. Anote o número do WhatsApp e dos outros apps que você usa.</p>
-  <div class="dupla"><button id="icone-volta" disabled>Repetir anterior</button><button id="icone" disabled>Enviar ícone 2</button></div>
-
   <details>
     <summary>Registro técnico</summary>
     <div class="dupla"><button id="copiar">Copiar registro</button><button id="sair">Esquecer relógio</button></div>
@@ -88,7 +84,7 @@
 <script>
 const NOMES = { 0x3e: 'FIRMWARE', 0x43: 'HORA', 0x48: 'BATERIA', 0x4f: 'SONO', 0x51: 'PASSOS', 0x5c: 'BATIMENTO MEDIDO', 0x5d: 'PRESSAO MEDIDA', 0x5e: 'OXIGENIO MEDIDO', 0x62: 'MEDICAO AUTOMATICA', 0x5f: 'BATIMENTOS DO DIA', 0x60: 'OXIGENIO DO DIA', 0x69: 'RESUMO DO DIA', 0x6b: 'PRESSAO DO DIA' };
 const LEITURAS = [[0x48, 0], [0x51, 0], [0x69, 0], [0x5f, 0], [0x4f, 0], [0x4f, 1]];
-const BOTOES = ['atualizar', 'hora', 'ligar', 'desligar', 'testar', 'icone', 'icone-volta'];
+const BOTOES = ['atualizar', 'hora', 'ligar', 'desligar', 'testar'];
 const $ = id => document.getElementById(id);
 const hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join(' ');
 const espera = ms => new Promise(r => setTimeout(r, ms));
@@ -235,16 +231,6 @@ $('conectar').onclick = () => { $('lista').textContent = ''; Android.procurar();
 $('acesso').onclick = () => Android.abrirAcesso();
 $('info').onclick = () => Android.abrirInfo();
 $('testar').onclick = () => { Android.testarNotificacao(); status('Teste enviado. Olhe o relógio.'); };
-// Comeca no 2 porque o 1 e chamada recebida e pode fazer o relogio tocar.
-let icone = 2;
-function mandarIcone(n) {
-  const cod = new TextEncoder(), t = [...cod.encode('Ícone')], x = [...cod.encode('número ' + n)];
-  enviar(montar(0x0b, 2, [n, t.length, x.length, ...t, 0x3a, 0x20, ...x]));
-  status('Ícone ' + n + ' enviado. Olhe o relógio.');
-  $('icone').textContent = 'Enviar ícone ' + icone;
-}
-$('icone').onclick = () => { const n = icone; icone = n >= 31 ? 2 : n + 1; mandarIcone(n); };
-$('icone-volta').onclick = () => mandarIcone(icone === 2 ? 31 : icone - 1);
 setInterval(() => { if (!document.hidden) lerTudo(); }, 60000);
 $('atualizar').onclick = lerTudo;
 // Trava o botao por 3 segundos para nao mandar o mesmo comando varias vezes.
