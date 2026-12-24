@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101418">
+<title>Meu relógio</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px 16px 40px; background: #101418; color: #eef2f5; font: 16px/1.45 system-ui, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  h1 { font-size: 22px; margin: 0; }
+  h2 { font-size: 16px; margin: 24px 0 8px; }
+  .fraco { color: #a9b5bf; font-size: 14px; }
+  #status { margin: 6px 0 16px; color: #a9b5bf; }
+  button { width: 100%; min-height: 48px; padding: 12px; border: 0; border-radius: 10px; font: inherit; font-weight: 600; background: #26303a; color: #eef2f5; }
+  button.pri { background: #3fa9f5; color: #06131d; }
+  button:disabled { opacity: .45; }
+  [hidden] { display: none !important; }
+  #lista button { margin-top: 10px; text-align: left; }
+  label.app { display: flex; justify-content: space-between; align-items: center; min-height: 48px; border-top: 1px solid #26303a; }
+  label.app input { width: 24px; height: 24px; accent-color: #3fa9f5; }
+  .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .principal { margin: 20px 0 14px; }
+  .principal b { display: block; font-size: 56px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; margin: 0; }
+  dl div { padding: 10px 0; border-top: 1px solid #26303a; }
+  dt { color: #a9b5bf; font-size: 14px; }
+  dd { margin: 0; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #grafico { width: 100%; height: 130px; display: block; }
+  details { margin-top: 24px; }
+  summary { min-height: 44px; padding: 10px 0; }
+  #log { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 ui-monospace, monospace; background: #1a2128; padding: 12px; border-radius: 10px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Meu relógio</h1><span class="fraco">App</span></header>
+  <div id="status" role="status">Desconectado</div>
+  <button id="conectar" class="pri">Procurar relógio</button>
+  <div id="lista"></div>
+
+  <div class="principal"><b id="v-passos">--</b><span class="fraco">passos hoje</span></div>
+  <dl>
+    <div><dt>Distância</dt><dd id="v-dist">--</dd></div>
+    <div><dt>Calorias</dt><dd id="v-kcal">--</dd></div>
+    <div><dt>Batimentos</dt><dd id="v-bpm">--</dd></div>
+    <div><dt>Oxigênio</dt><dd id="v-spo2">--</dd></div>
+    <div><dt>Pressão</dt><dd id="v-pa">--</dd></div>
+    <div><dt>Bateria</dt><dd id="v-bat">--</dd></div>
+    <div><dt>Tempo ativo</dt><dd id="v-tempo">--</dd></div>
+    <div><dt>Sono</dt><dd id="v-sono">--</dd></div>
+  </dl>
+
+  <h2>Batimentos ao longo do dia</h2>
+  <svg id="grafico" viewBox="0 0 480 130" role="img" aria-label="Batimentos por meia hora"></svg>
+  <div id="g-info" class="fraco">Sem leituras ainda</div>
+
+  <div class="dupla">
+    <button id="atualizar" disabled>Atualizar</button>
+    <button id="hora" disabled>Acertar hora</button>
+    <button id="ligar" disabled>Ligar medição automática</button>
+    <button id="desligar" disabled>Desligar medição automática</button>
+  </div>
+  <p class="fraco">A medição automática grava batimentos durante o dia para preencher o gráfico. Gasta mais bateria do relógio.</p>
+  <p class="fraco">Os dados ficam só neste celular. O app não usa internet. Valores de saúde de relógio são estimativas, não servem para diagnóstico.</p>
+
+  <h2>Notificações no relógio</h2>
+  <div id="sem-acesso">
+    <p class="fraco">Falta liberar a leitura de notificações. Se o Android bloquear, abra as informações do app, toque nos três pontos e em "Permitir configurações restritas".</p>
+    <div class="dupla"><button id="acesso">Liberar leitura</button><button id="info">Informações do app</button></div>
+  </div>
+  <div id="apps"></div>
+  <div class="dupla"><button id="testar" disabled>Enviar teste</button></div>
+
+  <details>
+    <summary>Registro técnico</summary>
+    <div class="dupla"><button id="copiar">Copiar registro</button><button id="sair">Esquecer relógio</button></div>
+    <div id="log"></div>
+  </details>
+</main>
+<script>
+const NOMES = { 0x3e: 'FIRMWARE', 0x43: 'HORA', 0x48: 'BATERIA', 0x4f: 'SONO', 0x51: 'PASSOS', 0x5c: 'BATIMENTO MEDIDO', 0x5d: 'PRESSAO MEDIDA', 0x5e: 'OXIGENIO MEDIDO', 0x62: 'MEDICAO AUTOMATICA', 0x5f: 'BATIMENTOS DO DIA', 0x60: 'OXIGENIO DO DIA', 0x69: 'RESUMO DO DIA', 0x6b: 'PRESSAO DO DIA' };
+const LEITURAS = [[0x48, 0], [0x51, 0], [0x69, 0], [0x5f, 0], [0x4f, 0], [0x4f, 1]];
+const BOTOES = ['atualizar', 'hora', 'ligar', 'desligar', 'testar'];
+const $ = id => document.getElementById(id);
+const hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join(' ');
+const espera = ms => new Promise(r => setTimeout(r, ms));
+const u32 = (d, i) => (d[i] | d[i + 1] << 8 | d[i + 2] << 16 | d[i + 3] << 24) >>> 0;
+const num = (n, casas = 0) => n.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+let linhas = [], escrita = false, resto = [], ocupado = false, ultima = '';
+
+function log(t) {
+  linhas.push(new Date().toLocaleTimeString('pt-BR') + '  ' + t);
+  if (linhas.length > 800) linhas.shift();
+  $('log').textContent = linhas.slice(-150).reverse().join('\n');
+}
+const status = t => { $('status').textContent = t; };
+const valor = (id, t) => { $('v-' + id).textContent = t; };
+
+// Monta: BC | comando | tipo (01 ler, 02 gravar) | tamanho | dados | soma
+function montar(cmd, tipo, dados) {
+  return Uint8Array.from([0xbc, cmd, tipo, dados.length, ...dados, dados.reduce((s, x) => s + x, 0) & 255]);
+}
+async function enviar(b) {
+  log('ENVIADO: ' + hex(b));
+  Android.enviar(hex(b).replace(/ /g, ''));
+}
+
+// Junta pacotes partidos e separa os quadros completos.
+function receber(b) {
+  const texto = hex(b), repetida = b[1] === 0x48 && texto === ultima;
+  if (b[1] === 0x48) ultima = texto;
+  if (!repetida) log('RECEBIDO: ' + texto);
+  resto.push(...b);
+  while (resto.length) {
+    const i = resto.indexOf(0xbc);
+    if (i < 0) { resto = []; return; }
+    if (i) resto = resto.slice(i);
+    if (resto.length < 4 || resto.length < resto[3] + 5) return;
+    const fim = resto[3] + 5, d = resto.slice(4, fim - 1);
+    if ((d.reduce((s, x) => s + x, 0) & 255) !== resto[fim - 1]) { resto = resto.slice(1); continue; }
+    const cmd = resto[1];
+    resto = resto.slice(fim);
+    if (!repetida) log('  0x' + cmd.toString(16) + ' ' + (NOMES[cmd] || 'desconhecido') + ', ' + d.length + ' bytes');
+    tratar(cmd, d);
+  }
+}
+function atividade(passos, dist, kcal) {
+  valor('passos', num(passos));
+  valor('dist', num(dist / 10000, 2) + ' km');
+  valor('kcal', num(kcal / 10) + ' kcal');
+}
+function tratar(cmd, d) {
+  if (cmd === 0x48 && d.length && d[0] <= 100) valor('bat', d[0] + '%');
+  if (cmd === 0x51 && d.length >= 16) {
+    atividade(u32(d, 0), u32(d, 4), u32(d, 8));
+    valor('tempo', num(u32(d, 12) / 10) + ' min');
+  }
+  if (cmd === 0x5d && d.length >= 2 && d[0]) valor('pa', d[0] + '/' + d[1]);
+  if (cmd === 0x5e && d[0]) valor('spo2', d[0] + '%');
+  if (cmd === 0x4f) sono(d);
+  if (cmd === 0x69 && d.length >= 16) {
+    if (d[12]) valor('bpm', d[12] + ' bpm');
+    if (d[13]) valor('spo2', d[13] + '%');
+    if (d[14] && d[15]) valor('pa', d[14] + '/' + d[15]);
+  }
+  if (cmd === 0x5c && d[0]) valor('bpm', d[0] + ' bpm');
+  if (cmd === 0x5f && d.length >= 48) desenhar(d.slice(-48));
+}
+// Sono: inicio e fim (4 bytes cada), depois pares de fase (0 acordado, 1 leve, 2 profundo) e minutos.
+function sono(d) {
+  if (d.length < 10) return;
+  const total = u32(d, 4) - u32(d, 0);
+  if (total <= 0 || total > 86400) return;
+  let min = 0;
+  for (let i = 8; i + 1 < d.length; i += 2) if (d[i]) min += d[i + 1];
+  if (min) valor('sono', Math.floor(min / 60) + 'h' + String(min % 60).padStart(2, '0'));
+}
+function desenhar(p) {
+  const v = p.map((y, i) => ({ i, y })).filter(o => o.y >= 30 && o.y <= 220);
+  if (!v.length) { $('g-info').textContent = 'Sem batimentos gravados hoje. Ligue a medição automática abaixo e use o relógio no pulso.'; $('grafico').innerHTML = ''; return; }
+  const ys = v.map(o => o.y), min = Math.min(...ys) - 5, max = Math.max(...ys) + 5;
+  const X = i => 10 + i * 460 / 47, Y = y => 105 - (y - min) * 95 / (max - min);
+  let s = '<line x1="10" y1="108" x2="470" y2="108" stroke="#3a4753"/>';
+  for (const h of [0, 6, 12, 18]) s += `<text x="${X(h * 2)}" y="126" fill="#a9b5bf" font-size="14">${h}h</text>`;
+  v.forEach((o, k) => {
+    const a = v[k - 1];
+    if (a && a.i === o.i - 1) s += `<line x1="${X(a.i)}" y1="${Y(a.y)}" x2="${X(o.i)}" y2="${Y(o.y)}" stroke="#3fa9f5" stroke-width="2"/>`;
+    s += `<circle cx="${X(o.i)}" cy="${Y(o.y)}" r="4" fill="#3fa9f5"/>`;
+  });
+  $('grafico').innerHTML = s;
+  $('g-info').textContent = `Mínimo ${Math.min(...ys)}, máximo ${Math.max(...ys)}, ${v.length} leituras`;
+}
+
+async function lerTudo() {
+  if (!escrita || ocupado) return;
+  ocupado = true;
+  try {
+    for (const [cmd, dia] of LEITURAS) {
+      if (!escrita) break;
+      await enviar(montar(cmd, 1, [dia]));
+      await espera(500);
+    }
+    if (escrita) status('Conectado. Atualizado às ' + new Date().toLocaleTimeString('pt-BR').slice(0, 5));
+  } catch (e) { log('ERRO na leitura: ' + e.message); }
+  ocupado = false;
+}
+
+function mostrarEstado(texto, conectado) {
+  const novo = conectado && !escrita;
+  escrita = conectado;
+  if (!conectado) resto = [];
+  if (texto !== 'Conectado' || novo) { status(texto); log(texto); }
+  for (const id of BOTOES) $(id).disabled = !conectado;
+  $('conectar').hidden = conectado;
+  if (conectado) $('lista').textContent = '';
+  if (novo) lerTudo();
+}
+// O codigo Android chama estas funcoes.
+window.nativo = {
+  estado: mostrarEstado,
+  recebido: h => receber(Uint8Array.from(h.match(/../g), x => parseInt(x, 16))),
+  achado(nome, endereco) {
+    if ([...$('lista').children].some(x => x.dataset.endereco === endereco)) return;
+    const b = document.createElement('button');
+    b.dataset.endereco = endereco;
+    b.textContent = nome + '  ' + endereco;
+    b.onclick = () => { $('lista').textContent = ''; Android.escolher(endereco); };
+    $('lista').append(b);
+  },
+  sincronizar() {
+    const s = JSON.parse(Android.situacao());
+    mostrarEstado(s.texto, s.conectado);
+    $('conectar').textContent = s.salvo ? 'Trocar de relógio' : 'Procurar relógio';
+    $('sem-acesso').hidden = s.acesso;
+    $('apps').textContent = '';
+    for (const a of s.apps) {
+      const l = document.createElement('label'), c = document.createElement('input');
+      l.className = 'app'; l.textContent = a.nome;
+      c.type = 'checkbox'; c.checked = a.ligado;
+      c.onchange = () => Android.ligarApp(a.pacote, c.checked);
+      l.append(c); $('apps').append(l);
+    }
+  }
+};
+$('conectar').onclick = () => { $('lista').textContent = ''; Android.procurar(); };
+$('acesso').onclick = () => Android.abrirAcesso();
+$('info').onclick = () => Android.abrirInfo();
+$('testar').onclick = () => { Android.testarNotificacao(); status('Teste enviado. Olhe o relógio.'); };
+setInterval(() => { if (!document.hidden) lerTudo(); }, 60000);
+$('atualizar').onclick = lerTudo;
+// Trava o botao por 3 segundos para nao mandar o mesmo comando varias vezes.
+async function comando(id, quadro, aviso) {
+  $(id).disabled = true;
+  try { await enviar(quadro); status(aviso); }
+  catch (e) { status('Não enviou: ' + e.message); }
+  setTimeout(() => { $(id).disabled = !escrita; }, 3000);
+}
+$('ligar').onclick = () => comando('ligar', montar(0x62, 2, [1, 1]), 'Pedido para ligar enviado. Volte em 1 hora para ver se o gráfico encheu.');
+$('desligar').onclick = () => comando('desligar', montar(0x62, 2, [1, 0]), 'Pedido para desligar enviado.');
+document.addEventListener('visibilitychange', () => { if (!document.hidden) lerTudo(); });
+$('hora').onclick = () => {
+  // O relogio espera a hora local contada como se fosse UTC.
+  const t = Math.floor(Date.now() / 1000) - new Date().getTimezoneOffset() * 60;
+  comando('hora', montar(0x43, 2, [t & 255, t >>> 8 & 255, t >>> 16 & 255, t >>> 24 & 255]),
+    'Hora enviada: ' + new Date().toLocaleTimeString('pt-BR').slice(0, 5) + '. Confira no relógio.');
+};
+$('sair').onclick = () => { Android.esquecer(); setTimeout(nativo.sincronizar, 800); };
+$('copiar').onclick = () => {
+  Android.copiar(linhas.join('\n'));
+  $('copiar').textContent = 'Copiado';
+  setTimeout(() => { $('copiar').textContent = 'Copiar registro'; }, 2000);
+};
+nativo.sincronizar();
+</script>
+</body>
+</html>
