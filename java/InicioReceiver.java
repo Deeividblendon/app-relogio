@@ -4,10 +4,13 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
-/** Reconecta ao relogio depois que o celular reinicia. */
+/** Reconecta ao relogio e remarca os lembretes depois que o celular reinicia ou o app atualiza. */
 public class InicioReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
-        if (Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())) RelogioService.iniciar(c);
+        String a = i.getAction();
+        if (!Intent.ACTION_BOOT_COMPLETED.equals(a) && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) return;
+        Agenda.marcar(c);
+        RelogioService.iniciar(c);
     }
 }

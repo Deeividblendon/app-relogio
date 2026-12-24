@@ -15,6 +15,7 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -24,6 +25,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.ContactsContract;
 import android.provider.Settings;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
@@ -31,6 +33,7 @@ import android.webkit.WebView;
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.json.JSONArray;
@@ -65,6 +68,8 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
         web.onResume();
         web.resumeTimers();
         RelogioService.iniciar(this);
+        Agenda.marcar(this);
+        if (RelogioService.atual != null) RelogioService.atual.conferirLimites();
         js("nativo.sincronizar()");
     }
 
@@ -193,6 +198,16 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
         else estado("Sem a permissão de aparelhos próximos não dá para achar o relógio", false);
     }
 
+    /** Contato escolhido na agenda do celular. O Android libera so este, sem dar acesso a lista toda. */
+    @Override
+    protected void onActivityResult(int codigo, int resultado, Intent i) {
+        super.onActivityResult(codigo, resultado, i);
+        if (codigo != 2 || resultado != RESULT_OK || i == null || i.getData() == null) return;
+        try (Cursor c = getContentResolver().query(i.getData(), new String[] {ContactsContract.Contacts.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst() && c.getString(0) != null) js("nativo.contato(" + JSONObject.quote(c.getString(0)) + ")");
+        }
+    }
+
     /** Funcoes que a pagina pode chamar. */
     private class Ponte {
         @JavascriptInterface
@@ -211,7 +226,7 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
                 o.put("semgrupos", Apps.opcao(MainActivity.this, "semgrupos"));
                 o.put("musica", Apps.opcao(MainActivity.this, "musica"));
                 o.put("tocando", Musica.atual == null ? "" : Musica.atual.agora);
-                for (String op : new String[] {"ligacoes", "semvalor", "dormir", "trabalho", "sabado"}) o.put(op, Apps.opcao(MainActivity.this, op));
+                for (String op : new String[] {"ligacoes", "juntar", "alarmecelular", "semvalor", "dormir", "trabalho", "sabado"}) o.put(op, Apps.opcao(MainActivity.this, op));
                 SharedPreferences p = Apps.prefs(MainActivity.this);
                 for (String k : new String[] {"dormir_ini", "dormir_fim", "trabalho_ini", "trabalho_fim", "contatos"}) o.put(k, p.getString(k, ""));
                 o.put("acesso", liberados != null && liberados.contains(meu));
@@ -231,7 +246,7 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
         /** Icone do app como imagem, para a lista de avisos. */
         @JavascriptInterface
         public String icone(String pacote) {
-            if (!Apps.TODOS.containsKey(pacote)) return "";
+            if (!Apps.TODOS.containsKey(pacote) && !Limites.APPS.containsKey(pacote)) return "";
             try {
                 Drawable d = getPackageManager().getApplicationIcon(pacote);
                 Bitmap b = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888);
@@ -298,8 +313,9 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
 
         @JavascriptInterface
         public void ligarOpcao(String nome, boolean ligado) {
-            if (!Arrays.asList("semgrupos", "ligacoes", "musica", "semvalor", "dormir", "trabalho", "sabado").contains(nome)) return;
+            if (!Arrays.asList("semgrupos", "ligacoes", "juntar", "alarmecelular", "musica", "semvalor", "dormir", "trabalho", "sabado").contains(nome)) return;
             Apps.prefs(MainActivity.this).edit().putBoolean("op_" + nome, ligado).apply();
+            if (nome.equals("alarmecelular")) Agenda.enviarAlarmes(MainActivity.this);
             if (nome.equals("musica")) main.post(() -> {
                 if (Musica.atual != null) Musica.atual.atualizar();
             });
@@ -314,6 +330,80 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
                     .putString("trabalho_ini", trabalhoIni).putString("trabalho_fim", trabalhoFim)
                     .putString("contatos", contatos).apply();
             return true;
+        }
+
+        @JavascriptInterface
+        public void escolherContato() {
+            main.post(() -> startActivityForResult(new Intent(Intent.ACTION_PICK, ContactsContract.Contacts.CONTENT_URI), 2));
+        }
+
+        @JavascriptInterface
+        public String lembretes() {
+            return Agenda.ler(MainActivity.this, "lembretes").toString();
+        }
+
+        @JavascriptInterface
+        public boolean criarLembrete(String texto, String hora, boolean todoDia) {
+            return Agenda.criar(MainActivity.this, texto, hora, todoDia);
+        }
+
+        @JavascriptInterface
+        public void apagarLembrete(String id) {
+            Agenda.apagar(MainActivity.this, Long.parseLong(id));
+        }
+
+        /** Horario do proximo alarme do celular em milissegundos, como texto. "0" quando nao ha. */
+        @JavascriptInterface
+        public String alarmeDoCelular() {
+            return String.valueOf(Agenda.alarmeDoCelular(MainActivity.this));
+        }
+
+        @JavascriptInterface
+        public String alarmes() {
+            return Agenda.validos(Agenda.ler(MainActivity.this, "alarmes")).toString();
+        }
+
+        @JavascriptInterface
+        public boolean criarAlarme(String hora, boolean todoDia) {
+            return Agenda.criarAlarme(MainActivity.this, hora, todoDia);
+        }
+
+        @JavascriptInterface
+        public void apagarAlarme(String id) {
+            Agenda.apagarAlarme(MainActivity.this, Long.parseLong(id));
+        }
+
+        /** Apps instalados, com o limite e o uso de hoje em minutos. */
+        @JavascriptInterface
+        public String limites() {
+            boolean acesso = Limites.temAcesso(MainActivity.this);
+            Map<String, Long> uso = acesso ? Limites.usoHoje(MainActivity.this) : new HashMap<>();
+            JSONArray l = new JSONArray();
+            try {
+                for (Map.Entry<String, String> a : Limites.APPS.entrySet()) {
+                    if (!instalado(a.getKey())) continue;
+                    Long ms = uso.get(a.getKey());
+                    l.put(new JSONObject().put("pacote", a.getKey()).put("nome", a.getValue())
+                            .put("limite", Limites.limite(MainActivity.this, a.getKey())).put("uso", ms == null ? 0 : ms / 60000));
+                }
+                return new JSONObject().put("acesso", acesso).put("apps", l).toString();
+            } catch (JSONException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        @JavascriptInterface
+        public void definirLimite(String pacote, int minutos) {
+            if (!Limites.APPS.containsKey(pacote) || minutos < 0 || minutos > 1440) return;
+            Apps.prefs(MainActivity.this).edit().putInt("limite_" + pacote, minutos).remove("avisado_" + pacote).apply();
+            main.post(() -> {
+                if (RelogioService.atual != null) RelogioService.atual.conferirLimites();
+            });
+        }
+
+        @JavascriptInterface
+        public void abrirUso() {
+            main.post(() -> startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
         }
 
         @JavascriptInterface

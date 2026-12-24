@@ -48,7 +48,7 @@ public class NotificacaoService extends NotificationListenerService {
         String titulo = texto(e, Notification.EXTRA_TITLE), texto = texto(e, Notification.EXTRA_TEXT);
         if (regra == null ? titulo.isEmpty() || texto.isEmpty() : titulo.isEmpty() && texto.isEmpty()) return;
 
-        String quem = titulo, chave = sbn.getKey(), conteudo = titulo + "\n" + texto;
+        String quem = titulo, conversa = sbn.getKey(), chave = sbn.getKey(), conteudo = titulo + "\n" + texto;
         if (regra != null) {
             // O icone destes apps no relogio e generico, entao o nome do app vira o titulo.
             String tudo = titulo.isEmpty() ? texto : texto.isEmpty() ? titulo : titulo + ". " + texto;
@@ -70,6 +70,10 @@ public class NotificacaoService extends NotificationListenerService {
         }
         if (conteudo.equals(ultimas.put(chave, conteudo))) return;
         if (Silencio.cala(this, quem)) return;
+        if (regra == null && Apps.opcao(this, "juntar")) {
+            Juntar.chegou(this, conversa, Apps.tipo(pacote), titulo, texto);
+            return;
+        }
         RelogioService s = RelogioService.atual;
         if (s != null) s.enviar(Quadros.notificacao(Apps.tipo(pacote), titulo, texto));
     }
@@ -87,6 +91,7 @@ public class NotificacaoService extends NotificationListenerService {
     @Override
     public void onNotificationRemoved(StatusBarNotification sbn) {
         Ligacoes.saiu(sbn);
+        Juntar.lida(sbn.getKey());
         ultimas.remove(sbn.getKey());
         // Acabou a corrida: a proxima comeca do zero.
         if ("corrida".equals(Apps.regra(sbn.getPackageName())) && sbn.isOngoing()) ultimas.remove(sbn.getPackageName());

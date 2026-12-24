@@ -2,6 +2,7 @@ package br.com.blendon.relogio;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -101,6 +102,8 @@ public class RelogioService extends Service {
         getSystemService(NotificationManager.class).createNotificationChannel(
                 new NotificationChannel(CANAL, "Conexão com o relógio", NotificationManager.IMPORTANCE_LOW));
         registerReceiver(bluetooth, new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED));
+        registerReceiver(despertador, new IntentFilter(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED));
+        main.post(limites);
     }
 
     @Override
@@ -118,6 +121,7 @@ public class RelogioService extends Service {
     @Override
     public void onDestroy() {
         unregisterReceiver(bluetooth);
+        unregisterReceiver(despertador);
         main.removeCallbacksAndMessages(null);
         fechar();
         atual = null;
@@ -145,6 +149,22 @@ public class RelogioService extends Service {
         getSystemService(NotificationManager.class).notify(1, aviso());
         if (ouvinte != null) ouvinte.estado(t, conectado());
     }
+
+    /** Confere o tempo de tela so quando algum limite pode ter sido atingido. Com o celular dormindo, nem conta. */
+    private final Runnable limites = this::conferirLimites;
+
+    void conferirLimites() {
+        main.removeCallbacks(limites);
+        long min = Limites.conferir(this);
+        if (min > 0) main.postDelayed(limites, min * 60000);
+    }
+
+    private final BroadcastReceiver despertador = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            if (Apps.opcao(c, "alarmecelular")) Agenda.enviarAlarmes(c);
+        }
+    };
 
     private final Runnable tentar = this::conectar;
 
@@ -291,6 +311,8 @@ public class RelogioService extends Service {
                 escrita = g.getService(SERVICO).getCharacteristic(ESCRITA);
                 escrita.setWriteType(BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE);
                 enviar(Quadros.montar(0x67, Quadros.GRAVAR, new byte[] {2})); // celular Android
+                Agenda.enviarAlarmes(RelogioService.this);
+                conferirLimites();
                 mudar("Conectado");
                 ajustarConsumo();
             });

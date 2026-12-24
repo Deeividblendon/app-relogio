@@ -25,8 +25,7 @@ final class Apps {
         TODOS.put("com.linkedin.android", new Object[] {"LinkedIn", 17});
         TODOS.put("com.twitter.android", new Object[] {"X", 8});
         // O relogio nao aceita icone novo. Estes usam os de apps que o dono nao tem, pela cor mais parecida.
-        // O quarto item e o nome curto que vai no titulo.
-        // O terceiro item e a regra do app. Os sem regra repassam tudo.
+        // O terceiro item e a regra do app. Os sem regra repassam tudo. O quarto e o nome curto do titulo.
         // banco: so dinheiro recebido. corrida: um aviso por etapa. diario: um por dia. agenda e nome: tudo.
         TODOS.put("br.com.intermedium", new Object[] {"Inter", 14, "banco", "INTER"});
         TODOS.put("br.com.bb.android", new Object[] {"Banco do Brasil", 15, "banco", "BB"});
@@ -52,7 +51,7 @@ final class Apps {
     }
 
     static boolean opcao(Context c, String nome) {
-        return prefs(c).getBoolean("op_" + nome, nome.equals("ligacoes"));
+        return prefs(c).getBoolean("op_" + nome, nome.equals("ligacoes") || nome.equals("juntar"));
     }
 
     static String regra(String pacote) {

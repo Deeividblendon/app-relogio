@@ -7,6 +7,8 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.service.notification.StatusBarNotification;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * Mostra quem esta ligando e recusa pelo relogio. Usa os botoes da propria notificacao de chamada,
@@ -25,6 +27,7 @@ final class Ligacoes {
     /** Devolve true quando a notificacao e de chamada e ja foi tratada aqui. */
     static boolean chegou(Context c, StatusBarNotification sbn) {
         Notification n = sbn.getNotification();
+        if (perdida(c, sbn.getPackageName(), n)) return true;
         if (!Notification.CATEGORY_CALL.equals(n.category)) return false;
         if (!Apps.opcao(c, "ligacoes")) return true;
         PendingIntent nao = n.extras.getParcelable(Notification.EXTRA_DECLINE_INTENT);
@@ -44,9 +47,37 @@ final class Ligacoes {
         return true;
     }
 
+    private static final List<String> TELEFONES = Arrays.asList("com.samsung.android.dialer", "com.samsung.android.incallui",
+            "com.samsung.android.app.telephonyui", "com.google.android.dialer", "com.android.server.telecom");
+    private static String ultimaPerdida = "";
+    private static long quandoPerdida;
+
+    /** Chamada perdida do telefone. A do WhatsApp ja chega como mensagem. */
+    private static boolean perdida(Context c, String pacote, Notification n) {
+        if (!TELEFONES.contains(pacote)) return false;
+        String titulo = campo(n.extras, Notification.EXTRA_TITLE), texto = campo(n.extras, Notification.EXTRA_TEXT);
+        boolean noTitulo = Filtros.simples(titulo).contains("perdida"), noTexto = Filtros.simples(texto).contains("perdida");
+        if (!Notification.CATEGORY_MISSED_CALL.equals(n.category) && !noTitulo && !noTexto) return false;
+        long agora = System.currentTimeMillis();
+        if (!Apps.opcao(c, "ligacoes") || n.when > 0 && agora - n.when > 10 * 60 * 1000) return true;
+        String quem = noTitulo && !texto.isEmpty() ? texto : titulo;
+        // O telefone costuma publicar o mesmo aviso duas vezes, uma delas como resumo.
+        if (quem.isEmpty() || quem.equals(ultimaPerdida) && agora - quandoPerdida < 30000 || Silencio.cala(c, quem)) return true;
+        ultimaPerdida = quem;
+        quandoPerdida = agora;
+        RelogioService s = RelogioService.atual;
+        if (s != null) s.enviar(Quadros.notificacao(2, "Chamada perdida", quem));
+        return true;
+    }
+
+    private static String campo(Bundle e, String nome) {
+        CharSequence t = e.getCharSequence(nome);
+        return t == null ? "" : t.toString().trim();
+    }
+
     private static String nome(Bundle e) {
-        CharSequence t = e.getCharSequence(Notification.EXTRA_TITLE);
-        return t == null || t.toString().trim().isEmpty() ? "Número desconhecido" : t.toString().trim();
+        String t = campo(e, Notification.EXTRA_TITLE);
+        return t.isEmpty() ? "Número desconhecido" : t;
     }
 
     static void saiu(StatusBarNotification sbn) {
