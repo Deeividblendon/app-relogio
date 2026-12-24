@@ -226,7 +226,7 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
         @JavascriptInterface
         public void testarNotificacao() {
             RelogioService s = RelogioService.atual;
-            if (s != null) s.enviar(Quadros.notificacao(10, "Meu relógio", "Notificação de teste. Funcionou!"));
+            if (s != null) s.enviar(Quadros.notificacao(11, "Meu relógio", "Notificação de teste. Funcionou!"));
         }
 
         @JavascriptInterface
