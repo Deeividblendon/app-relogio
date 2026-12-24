@@ -7,6 +7,7 @@ App Android pessoal que conversa por Bluetooth com smartwatches do protocolo NJJ
 - Botões de música do relógio controlam Spotify, YT Music e YouTube.
 - Avisos de Pix recebido, corrida, agenda e lembretes, com horário silencioso.
 - Mostra quem está ligando, dispara fotos pelo relógio e guarda um QR (Pix ou link) nele.
+- Lembretes, alarmes, limite de tela, chamada perdida e mensagens agrupadas.
 - Interface em preto real, para gastar menos em tela AMOLED. Fonte: Anybody, licença OFL.
 - Não pede permissão de internet: os dados ficam no celular.
 
