@@ -1,2 +1,11 @@
 # app-relogio
-App Android pessoal para o meu smartwatch
+
+App Android pessoal que conversa por Bluetooth com smartwatches do protocolo NJJ (firmware `NJ-...`).
+
+- Lê passos, distância, calorias, batimentos, oxigênio, pressão, sono e bateria.
+- Repassa ao relógio as notificações dos apps escolhidos.
+- Não pede permissão de internet: os dados ficam no celular.
+
+O APK é gerado pelo GitHub Actions e fica em **Releases**.
+
+Comandos baseados na documentação de `newrizen/microwear-watch-ultra-protocol` e `pedrohsipriano/hub-saude`. Projeto sem ligação com o fabricante.

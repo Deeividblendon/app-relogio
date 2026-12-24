@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' version '8.7.3' }
+
+android {
+    namespace 'br.com.blendon.relogio'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'br.com.blendon.relogio'
+        minSdk 31
+        targetSdk 34
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
+        versionName "1.${versionCode}"
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main {
+        manifest.srcFile 'AndroidManifest.xml'
+        java.srcDirs = ['java']
+        assets.srcDirs = ['web']
+        res.srcDirs = ['res']
+    }
+    lint { abortOnError false }
+}
