@@ -121,6 +121,11 @@
   <symbol id="i-alarme" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 9.500V13l2.300 1.600M4 6.500 7 4M20 6.500 17 4"/></symbol>
   <symbol id="i-achar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.500"/><path d="M7.500 7.500a6.400 6.400 0 0 0 0 9M16.500 7.500a6.400 6.400 0 0 1 0 9M4.700 4.700a10.300 10.300 0 0 0 0 14.600M19.300 4.700a10.300 10.300 0 0 1 0 14.600"/></symbol>
   <symbol id="i-limite" viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"/></symbol>
+  <symbol id="i-audio" viewBox="0 0 24 24"><rect x="9" y="3.500" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></symbol>
+  <symbol id="i-foco" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="3.500"/></symbol>
+  <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400"/></symbol>
+  <symbol id="i-guardar" viewBox="0 0 24 24"><path d="M12 4v10M8 10.500 12 14.500l4-4M4.500 16v4h15v-4"/></symbol>
+  <symbol id="i-pulso" viewBox="0 0 24 24"><path d="M8 13V5.500a1.700 1.700 0 0 1 3.400 0V11l5.600 1.400a2.500 2.500 0 0 1 1.900 2.900L18 20.500h-7.500L5.500 14a1.600 1.600 0 0 1 2.500-1Z"/></symbol>
   <symbol id="i-seta" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
 </svg>
 
@@ -162,6 +167,11 @@
     <p id="resumo" class="fraco"></p>
     <svg id="semana" viewBox="0 0 360 210" role="img" aria-label="Passos dos últimos 7 dias"></svg>
     <ul id="dias"></ul>
+    <h2>Dinheiro que entrou</h2>
+    <p id="ent-resumo" class="fraco"></p>
+    <ul id="ent-lista" class="itens"></ul>
+    <button id="ent-exportar" class="botao largo" style="margin-top:14px">Exportar para o Planilhas</button>
+    <p class="fraco">Anotado a partir dos avisos dos bancos, sem o nome de quem mandou. Confira sempre no app do banco.</p>
   </section>
 
   <section id="t-avisos" hidden>
@@ -174,6 +184,8 @@
     <label id="l-ligacoes" class="app"><span>Ligações<small>Quem liga e chamada perdida. Dá para recusar pelo relógio.</small></span><input type="checkbox" id="ligacoes"></label>
     <label id="l-juntar" class="app"><span>Juntar mensagens<small>A primeira vibra na hora. As seguintes da mesma conversa chegam juntas.</small></span><input type="checkbox" id="juntar"></label>
     <label id="l-grupos" class="app"><span>Silenciar grupos</span><input type="checkbox" id="semgrupos"></label>
+    <label class="app"><span>Faturas e boletos<small>Bancos e Brisacliente, quando avisarem do vencimento</small></span><input type="checkbox" id="faturas"></label>
+    <label class="app"><span>Bateria do celular<small>Fraca, ou cheia no carregador</small></span><input type="checkbox" id="bateria-cel"></label>
     <label id="l-valor" class="app"><span>Esconder o valor do Pix</span><input type="checkbox" id="semvalor"></label>
     <details id="s-silencio">
       <summary><svg class="i"><use href="#i-lua"/></svg><span>Horário silencioso<small id="r-silencio">Desligado</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
@@ -185,7 +197,9 @@
         <div class="horas"><label>Das<input type="time" id="trabalho_ini" value="08:00"></label><label>Até<input type="time" id="trabalho_fim" value="18:00"></label></div>
         <label class="campo">Quem pode vibrar mesmo assim<input type="text" id="contatos" placeholder="Mãe, João Silva" autocomplete="off"></label>
         <button id="contato" class="botao largo" style="margin-top:10px">Escolher nos contatos</button>
-        <p class="fraco">Nomes como aparecem na notificação, separados por vírgula. O que chegar no silêncio fica só no celular.</p>
+        <p class="fraco">Nomes como aparecem na notificação, separados por vírgula.</p>
+        <label class="campo">Palavras que passam sempre<input type="text" id="palavras" placeholder="orçamento, urgente" autocomplete="off"></label>
+        <p class="fraco">O que chegar no silêncio fica só no celular.</p>
       </div>
     </details>
     <div id="apps"></div>
@@ -194,10 +208,17 @@
 
   <section id="t-relogio" hidden>
     <details name="r">
-      <summary><svg class="i"><use href="#i-camera"/></svg><span>Câmera<small>Tire fotos pelo botão do relógio</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
+      <summary><svg class="i"><use href="#i-camera"/></svg><span>Câmera<small>Foto e vídeo pelo botão do relógio</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
       <div class="dentro">
-        <p class="fraco">Apoie o celular e dispare do pulso. As fotos vão para a Galeria.</p>
+        <p class="fraco">Apoie o celular e dispare do pulso. No modo vídeo, o mesmo botão começa e para. Vai tudo para a Galeria.</p>
         <button id="camera" class="botao pri largo">Abrir câmera</button>
+      </div>
+    </details>
+    <details name="r" id="s-audio">
+      <summary><svg class="i"><use href="#i-audio"/></svg><span>Gravar áudio<small id="r-audio">Comece e pare pelo pulso</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
+      <div class="dentro">
+        <p class="fraco">Deixe a tela do gravador aberta. O botão de foto do relógio começa e para. Sair da tela também salva.</p>
+        <button id="audio" class="botao pri largo">Abrir gravador</button>
       </div>
     </details>
     <details name="r">
@@ -217,11 +238,13 @@
     <details name="r" id="s-musica">
       <summary><svg class="i"><use href="#i-musica"/></svg><span>Música<small id="tocando">Nada tocando agora</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
       <div class="dentro">
-        <label class="app"><span>Usar os botões do relógio<small>Spotify, YT Music e YouTube</small></span><input type="checkbox" id="musica"></label>
-        <p class="fraco">Voltar, pausar e avançar funcionam enquanto toca e por 10 minutos depois da pausa. O nome da música não aparece no relógio.</p>
+        <label class="app"><span>Usar os botões do relógio<small>Vale para o app que estiver tocando</small></span><input type="checkbox" id="musica"></label>
+        <label class="app"><span>Avisar o nome da música<small>O relógio vibra a cada troca</small></span><input type="checkbox" id="musicanome"></label>
+        <p class="fraco">Voltar, pausar e avançar funcionam enquanto toca e por 10 minutos depois da pausa.</p>
       </div>
     </details>
     <button id="achar" class="linha"><svg class="i"><use href="#i-achar"/></svg><span>Achar o relógio<small id="r-achar">Faz ele vibrar</small></span></button>
+    <label class="app"><span>Achar o celular pelo relógio<small>Gasta mais bateria do celular: ele fica ouvindo o relógio o dia todo</small></span><input type="checkbox" id="acharcelular"></label>
 
     <h3>Rotina</h3>
     <details name="r" id="s-lembretes">
@@ -235,6 +258,23 @@
         <ul id="lem-lista" class="itens"></ul>
       </div>
     </details>
+    <details name="r" id="s-foco">
+      <summary><svg class="i"><use href="#i-foco"/></svg><span>Foco<small id="r-foco">Blocos de trabalho com pausa</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
+      <div class="dentro">
+        <div id="foco-parado">
+          <label class="app"><span>Trabalhar por</span><select id="foco-min"><option value="15">15 min</option><option value="25" selected>25 min</option><option value="45">45 min</option><option value="60">1h</option><option value="90">1h30</option></select></label>
+          <label class="app"><span>Pausa de</span><select id="foco-pausa"><option value="5" selected>5 min</option><option value="10">10 min</option><option value="15">15 min</option></select></label>
+          <label class="app"><span>Repetir</span><select id="foco-ciclos"><option value="1">1 vez</option><option value="2">2 vezes</option><option value="4" selected>4 vezes</option><option value="6">6 vezes</option></select></label>
+          <label class="app"><span>Silenciar avisos no foco<small>Só passa quem fura o horário silencioso</small></span><input type="checkbox" id="focosilencio"></label>
+          <button id="foco-comecar" class="botao pri largo" style="margin-top:16px">Começar</button>
+        </div>
+        <div id="foco-rodando" hidden>
+          <p class="numero" id="foco-tempo" style="font-size:44px">--</p>
+          <p class="fraco" id="foco-etapa"></p>
+          <button id="foco-parar" class="botao largo">Parar</button>
+        </div>
+      </div>
+    </details>
     <details name="r" id="s-alarmes">
       <summary><svg class="i"><use href="#i-alarme"/></svg><span>Alarmes<small id="r-alarmes">Vibram no pulso, mesmo sem o celular</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
       <div class="dentro">
@@ -244,6 +284,21 @@
         <button id="al-criar" class="botao pri largo" style="margin-top:16px">Criar alarme</button>
         <ul id="al-lista" class="itens"></ul>
         <p class="fraco">Os alarmes daqui substituem os que você criou direto no relógio. Nos primeiros dias, mantenha também o do celular.</p>
+      </div>
+    </details>
+    <details name="r" id="s-dia">
+      <summary><svg class="i"><use href="#i-sol"/></svg><span>Bom dia e resumo da noite<small id="r-dia">Clima, aniversários e como foi o dia</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
+      <div class="dentro">
+        <label class="app"><span>Bom dia<small>Clima e aniversários de hoje</small></span><input type="checkbox" id="bomdia"></label>
+        <div class="horas"><label class="inteiro">Horário<input type="time" id="bomdia_hora" value="07:00"></label></div>
+        <label class="campo">Sua cidade, para o clima<input type="text" id="cidade" placeholder="Juazeiro do Norte" autocomplete="off"></label>
+        <p id="clima" class="fraco"></p>
+        <button id="cidade-salvar" class="botao largo">Usar esta cidade</button>
+        <button id="aniversarios" class="botao largo" style="margin-top:10px">Liberar aniversários dos contatos</button>
+        <p class="fraco">O clima usa a internet para consultar o Open-Meteo e envia só a posição da cidade. É a única coisa do app que usa internet.</p>
+        <label class="app"><span>Resumo da noite<small>Passos, sono, batimentos e entradas</small></span><input type="checkbox" id="resumo-on"></label>
+        <div class="horas sem-linha"><label class="inteiro">Horário<input type="time" id="resumo_hora" value="21:00"></label></div>
+        <button id="resumo-testar" class="botao largo">Ver o resumo agora</button>
       </div>
     </details>
     <details name="r" id="s-limites">
@@ -290,13 +345,28 @@
         <div class="par"><button id="ligar" class="botao">Ligar</button><button id="desligar" class="botao">Desligar</button></div>
       </div>
     </details>
+    <details name="r" id="s-gesto">
+      <summary><svg class="i"><use href="#i-pulso"/></svg><span>Acender ao levantar o pulso<small id="r-gesto">A tela do relógio acende sozinha</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
+      <div class="dentro">
+        <p class="fraco">Desligado, o relógio gasta menos bateria.</p>
+        <div class="par"><button id="gesto-ligar" class="botao">Ligar</button><button id="gesto-desligar" class="botao">Desligar</button></div>
+      </div>
+    </details>
+    <details name="r" id="s-backup">
+      <summary><svg class="i"><use href="#i-guardar"/></svg><span>Backup<small id="r-backup">Histórico, entradas e ajustes</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
+      <div class="dentro">
+        <p class="fraco">Salve o arquivo no Drive ou no celular. Ele contém seus horários, lembretes e entradas: guarde num lugar só seu.</p>
+        <div class="par"><button id="backup" class="botao pri">Salvar backup</button><button id="restaurar" class="botao">Restaurar</button></div>
+      </div>
+    </details>
     <details name="r">
       <summary><svg class="i"><use href="#i-ajuste"/></svg><span>Conexão e suporte<small id="versao"></small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
       <div class="dentro">
         <button id="atualizar" class="botao largo">Ler o relógio agora</button>
         <div class="par" style="margin-top:10px"><button id="hora" class="botao">Acertar a hora</button><button id="copiar" class="botao">Copiar registro</button></div>
         <button id="sair" class="botao largo" style="margin-top:10px">Esquecer este relógio</button>
-        <p class="fraco">Os dados ficam só neste celular. O app não usa internet.</p>
+        <button id="icones-clima" class="botao largo" style="margin-top:10px">Testar desenhos do clima</button>
+        <p class="fraco">Seus dados ficam só neste celular. A internet é usada apenas para o clima, se você escolher uma cidade.</p>
         <div id="log"></div>
       </div>
     </details>
@@ -311,7 +381,7 @@
   <button data-tela="relogio"><svg class="i"><use href="#i-relogio"/></svg>Relógio</button>
 </nav>
 <script>
-const NOMES = { 0x3e: 'FIRMWARE', 0x43: 'HORA', 0x48: 'BATERIA', 0x41: 'PERFIL', 0x49: 'META', 0x4b: 'HISTORICO', 0x4f: 'SONO', 0x56: 'LEMBRETE LEVANTAR', 0x57: 'LEMBRETE AGUA', 0x64: 'BOTAO', 0x6c: 'QR', 0x6d: 'QR', 0x6f: 'LIGACAO', 0x65: 'MUSICA', 0x51: 'PASSOS', 0x5a: 'ALARMES', 0x00: 'ACHAR RELOGIO', 0x5c: 'BATIMENTO MEDIDO', 0x5d: 'PRESSAO MEDIDA', 0x5e: 'OXIGENIO MEDIDO', 0x62: 'MEDICAO AUTOMATICA', 0x5f: 'BATIMENTOS DO DIA', 0x60: 'OXIGENIO DO DIA', 0x69: 'RESUMO DO DIA', 0x6b: 'PRESSAO DO DIA' };
+const NOMES = { 0x3e: 'FIRMWARE', 0x43: 'HORA', 0x48: 'BATERIA', 0x41: 'PERFIL', 0x49: 'META', 0x4b: 'HISTORICO', 0x4f: 'SONO', 0x56: 'LEMBRETE LEVANTAR', 0x57: 'LEMBRETE AGUA', 0x64: 'BOTAO', 0x6c: 'QR', 0x6d: 'QR', 0x6f: 'LIGACAO', 0x65: 'MUSICA', 0x51: 'PASSOS', 0x53: 'CLIMA', 0x54: 'ACENDER TELA', 0x6a: 'ACHAR CELULAR', 0x5a: 'ALARMES', 0x00: 'ACHAR RELOGIO', 0x5c: 'BATIMENTO MEDIDO', 0x5d: 'PRESSAO MEDIDA', 0x5e: 'OXIGENIO MEDIDO', 0x62: 'MEDICAO AUTOMATICA', 0x5f: 'BATIMENTOS DO DIA', 0x60: 'OXIGENIO DO DIA', 0x69: 'RESUMO DO DIA', 0x6b: 'PRESSAO DO DIA' };
 const LEITURAS = [[0x48, 0], [0x51, 0], [0x69, 0], [0x5f, 0]];
 // Sono e historico mudam pouco: so uma vez por conexao. No sono, o numero e o dia da semana.
 const LEITURAS_RARAS = [[0x4b, 0], ...[0, 1, 2, 3, 4, 5, 6].map(d => [0x4f, d])];
@@ -397,10 +467,14 @@ function desenharSemana() {
   });
   s += `<line x1="0" y1="${Y(meta)}" x2="360" y2="${Y(meta)}" stroke="#f2f2f8" stroke-width="1.5" stroke-dasharray="2 5"/><text x="360" y="20" text-anchor="end" fill="#a2a4b3" font-size="12">meta de ${num(meta)}</text>`;
   $('semana').innerHTML = s;
+  // Media dos 7 dias completos contra os 7 anteriores.
+  const media = (de, campo) => { const v = []; for (let i = de; i < de + 7; i++) { const d = new Date(); d.setHours(12); d.setDate(d.getDate() - i); const x = (historico[chave(d)] || {})[campo]; if (x) v.push(x); } return v.length > 2 ? v.reduce((a, b) => a + b) / v.length : 0; };
+  const frase = (nome, a, b, f) => a && b ? ' ' + nome + ': ' + f(a) + ' por dia, ' + (Math.abs(a - b) / b < .03 ? 'igual à' : a > b ? 'acima da' : 'abaixo da') + ' semana anterior (' + f(b) + ').' : '';
+  const compara = frase('Passos', media(1, 'passos'), media(8, 'passos'), x => num(x)) + frase('Sono', media(1, 'sono'), media(8, 'sono'), x => horas(Math.round(x)));
   const com = dias.filter(x => x.passos), antes = com.filter(x => !x.hoje), bateu = com.filter(x => x.passos >= meta).length;
   $('resumo').textContent = !com.length ? 'Os dias aparecem aqui depois da primeira conexão com o relógio.'
     : (antes.length ? 'Média de ' + num(antes.reduce((t, x) => t + x.passos, 0) / antes.length) + ' passos por dia. ' : '')
-    + (bateu ? 'Meta batida em ' + bateu + (bateu === 1 ? ' dia.' : ' dias.') : 'Meta ainda não batida nesta semana.');
+    + (bateu ? 'Meta batida em ' + bateu + (bateu === 1 ? ' dia.' : ' dias.') : 'Meta ainda não batida nesta semana.') + compara;
   $('dias').textContent = '';
   for (const x of dias.reverse()) {
     if (!x.passos && !x.sono && !x.bpmMin) continue;
@@ -539,11 +613,14 @@ function mostrarEstado(texto, conectado) {
   if (novo) lerTudo();
 }
 // O codigo Android chama estas funcoes.
+const OPCOES = ['semgrupos', 'ligacoes', 'juntar', 'alarmecelular', 'musica', 'musicanome', 'semvalor', 'faturas', 'bateria', 'bomdia', 'resumo', 'focosilencio', 'acharcelular', 'dormir', 'trabalho', 'sabado'];
+// Dois nomes ja eram de outros elementos da tela.
+const campoDe = op => $({ bateria: 'bateria-cel', resumo: 'resumo-on' }[op] || op);
 const HORAS = ['dormir_ini', 'dormir_fim', 'trabalho_ini', 'trabalho_fim'];
 let apps = [], icones = {};
 // O relogio nao aceita icone novo: cada app usa um dos que ja existem nele.
-const NO_RELOGIO = { 'br.com.intermedium': 'olho vermelho', 'br.com.bb.android': 'fantasma amarelo', 'com.nu.production': 'pinguim', 'com.picpay': 'balões verdes', 'com.votorantim.bvpd': '"in" azul', 'br.gov.caixa.tem': '"S" azul', 'com.taxis99': '"TALK" amarelo', 'com.google.android.calendar': 'envelope azul', 'com.samsung.android.calendar': 'envelope azul', 'com.anthropic.claude': 'X branco', 'com.duolingo': 'balão verde' };
-const GRUPOS = [['Mensagens', '', a => !a.regra], ['Dinheiro recebido', 'Só avisa quando entra dinheiro.', a => a.regra === 'banco'], ['Dia a dia', 'A 99 avisa a cada etapa da corrida e o Duolingo, uma vez por dia.', a => a.regra && a.regra !== 'banco']];
+const NO_RELOGIO = { 'br.com.intermedium': 'olho vermelho', 'br.com.bb.android': 'fantasma amarelo', 'com.nu.production': 'pinguim', 'com.picpay': 'balões verdes', 'com.votorantim.bvpd': '"in" azul', 'br.gov.caixa.tem': '"S" azul', 'com.taxis99': '"TALK" amarelo', 'com.google.android.calendar': 'envelope azul', 'com.samsung.android.calendar': 'envelope azul', 'com.anthropic.claude': 'X branco', 'com.duolingo': 'balão verde', 'com.google.android.apps.maps': 'balão comum' };
+const GRUPOS = [['Mensagens', '', a => !a.regra], ['Dinheiro recebido', 'Só avisa quando entra dinheiro.', a => a.regra === 'banco'], ['Dia a dia', 'A 99 avisa a cada etapa, o Duolingo uma vez por dia e o Maps a cada curva.', a => a.regra && a.regra !== 'banco']];
 function mostrarApps() {
   $('apps').textContent = '';
   for (const [titulo, nota, serve] of GRUPOS) {
@@ -570,9 +647,9 @@ const novo = (tag, texto, classe) => { const e = document.createElement(tag); if
 const horaDe = m => dois(Math.floor(m / 60)) + ':' + dois(m % 60);
 // "hoje", "amanha" ou "todo dia"
 const quandoE = o => o.todoDia ? 'todo dia' : new Date(o.quando).toDateString() === new Date().toDateString() ? 'hoje' : 'amanhã';
-function itens(id, lista, titulo, detalhe, apagar) {
+function itens(id, lista, titulo, detalhe, apagar, naOrdem) {
   $(id).textContent = '';
-  for (const o of lista.sort((a, b) => a.quando - b.quando)) {
+  for (const o of naOrdem ? lista : lista.sort((a, b) => a.quando - b.quando)) {
     const li = novo('li'), t = novo('span', titulo(o)), b = novo('button', 'Apagar');
     t.append(novo('small', detalhe(o)));
     b.setAttribute('aria-label', 'Apagar ' + titulo(o));
@@ -639,6 +716,56 @@ $('achar').onclick = () => {
   $('achar').classList.toggle('ativa', liga);
   $('r-achar').textContent = liga ? 'Vibrando. Toque para parar' : 'Faz ele vibrar';
 };
+function mostrarClima(s) {
+  const c = s.clima;
+  $('clima').textContent = !s.cidade ? 'Nenhuma cidade escolhida.' : c ? s.cidade + ': ' + c.graus + ' graus agora, de ' + c.min + ' a ' + c.max + ', ' + c.chuva + '% de chance de chuva.' : s.cidade + ': sem previsão ainda.';
+  $('aniversarios').hidden = s.aniversarios;
+}
+const reais = c => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+function mostrarEntradas() {
+  const l = JSON.parse(Android.entradas()).sort((a, b) => b.quando - a.quando), h = new Date();
+  const soma = f => l.filter(o => f(new Date(o.quando))).reduce((t, o) => t + o.centavos, 0);
+  const doMes = d => d.getMonth() === h.getMonth() && d.getFullYear() === h.getFullYear();
+  $('ent-resumo').textContent = l.length ? reais(soma(d => d.toDateString() === h.toDateString())) + ' hoje e ' + reais(soma(doMes)) + ' neste mês.' : 'O próximo Pix recebido aparece aqui.';
+  $('ent-exportar').hidden = !l.length;
+  itens('ent-lista', l.slice(0, 15), o => reais(o.centavos), o => o.banco + ', ' + new Date(o.quando).toLocaleString('pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), o => { Android.apagarEntrada(String(o.quando)); mostrarEntradas(); status('Entrada apagada.'); }, true);
+}
+let foco = null, relogioFoco = 0;
+function mostrarFoco() {
+  clearTimeout(relogioFoco);
+  const falta = foco ? foco.fim - Date.now() : 0, roda = foco && foco.fim > 0;
+  $('foco-parado').hidden = !!roda; $('foco-rodando').hidden = !roda;
+  if (!roda) { $('r-foco').textContent = 'Blocos de trabalho com pausa'; return; }
+  if (falta <= -3000) { foco = JSON.parse(Android.situacao()).foco; relogioFoco = setTimeout(mostrarFoco, 1000); return; }
+  const t = Math.max(0, Math.ceil(falta / 1000)), texto = dois(Math.floor(t / 60)) + ':' + dois(t % 60), etapa = foco.trabalho ? 'Trabalho' : 'Pausa';
+  $('foco-tempo').textContent = texto;
+  $('foco-etapa').textContent = etapa + ', bloco ' + foco.ciclo + ' de ' + foco.ciclos + '. O relógio vibra na troca.';
+  $('r-foco').textContent = etapa + ', faltam ' + texto;
+  relogioFoco = setTimeout(mostrarFoco, 1000);
+}
+$('foco-comecar').onclick = () => {
+  Android.focar(...['min', 'pausa', 'ciclos'].map(x => Number($('foco-' + x).value)));
+  foco = JSON.parse(Android.situacao()).foco; mostrarFoco(); status('Foco iniciado.');
+};
+$('foco-parar').onclick = () => { Android.pararFoco(); foco = null; mostrarFoco(); status('Foco encerrado.'); };
+$('audio').onclick = () => Android.abrirAudio();
+$('ent-exportar').onclick = () => Android.exportarEntradas();
+$('palavras').onchange = () => { Android.salvarPalavras($('palavras').value.trim()); status('Salvo.'); };
+for (const h of ['bomdia', 'resumo']) $(h + '_hora').onchange = () => status(Android.salvarHora(h, $(h + '_hora').value) ? 'Salvo.' : 'Escolha o horário.');
+$('cidade-salvar').onclick = () => { status('Buscando a previsão...'); Android.escolherCidade($('cidade').value); };
+$('aniversarios').onclick = () => Android.liberarAniversarios();
+$('resumo-testar').onclick = () => { if (pronto()) { Android.testarResumo(); status('Resumo enviado ao relógio.'); } };
+$('gesto-ligar').onclick = () => comando('gesto-ligar', montar(0x54, 2, [1, 0, 0, 0, 0]), 'Levante o pulso e veja se a tela acende.');
+$('gesto-desligar').onclick = () => comando('gesto-desligar', montar(0x54, 2, [0, 0, 0, 0, 0]), 'Desligado. Levante o pulso para conferir.');
+$('backup').onclick = () => Android.backup(JSON.stringify({ historico, ajustes: JSON.parse(localStorage.getItem('ajustes') || '{}') }));
+$('restaurar').onclick = () => Android.restaurar();
+// Manda os desenhos de 0 a 12, um a cada 5 segundos, com o numero no lugar da temperatura.
+$('icones-clima').onclick = async () => {
+  if (!pronto()) return;
+  $('icones-clima').disabled = true;
+  for (let n = 0; n <= 12 && escrita; n++) { status('Desenho ' + n + ': veja o clima no relógio.'); await enviar(montar(0x53, 2, [n, n])); await espera(5000); }
+  $('icones-clima').disabled = false; status('Terminou. Anote qual desenho é cada número.');
+};
 const TITULOS = { hoje: 'Pulso', semana: 'Semana', avisos: 'Avisos', relogio: 'Relógio' };
 function abrir(tela) {
   for (const b of document.querySelectorAll('nav button')) {
@@ -648,11 +775,23 @@ function abrir(tela) {
   }
   $('titulo').textContent = TITULOS[tela];
   if (tela === 'avisos') mostrarApps();
+  if (tela === 'semana') mostrarEntradas();
   if (tela === 'relogio' && !$('s-limites').hidden) mostrarLimites();
   scrollTo(0, 0);
 }
 for (const b of document.querySelectorAll('nav button')) b.onclick = () => abrir(b.dataset.tela);
 window.nativo = {
+  recado: status,
+  cidade(nome) {
+    if (nome === null) status('Não achei essa cidade. Confira o nome e a internet.');
+    else { status(nome ? 'Clima de ' + nome + '.' : 'Clima desligado.'); $('cidade').value = nome; nativo.sincronizar(); }
+  },
+  restaurar(texto) {
+    const t = JSON.parse(texto);
+    localStorage.setItem('historico', JSON.stringify(t.historico || {}));
+    localStorage.setItem('ajustes', JSON.stringify(t.ajustes || {}));
+    location.reload();
+  },
   contato(nome) {
     const l = $('contatos').value.split(',').map(x => x.trim()).filter(Boolean);
     if (!l.includes(nome)) l.push(nome);
@@ -677,10 +816,8 @@ window.nativo = {
     mostrarEstado(s.texto, s.conectado);
     log('Quedas de conexao desde que o app ligou: ' + s.quedas);
     $('versao').textContent = 'Versão ' + s.versao + (s.temNotificacoes ? '' : ' leve');
-    $('semgrupos').checked = s.semgrupos;
-    $('musica').checked = s.musica;
-    for (const op of ['ligacoes', 'juntar', 'alarmecelular', 'semvalor', 'dormir', 'trabalho', 'sabado']) $(op).checked = s[op];
-    for (const h of [...HORAS, 'contatos']) if (s[h] && document.activeElement !== $(h)) $(h).value = s[h];
+    for (const op of OPCOES) campoDe(op).checked = s[op];
+    for (const h of [...HORAS, 'contatos', 'palavras', 'bomdia_hora', 'resumo_hora', 'cidade']) if (s[h] && document.activeElement !== $(h)) $(h).value = s[h];
     $('s-silencio').hidden = !s.temNotificacoes;
     $('l-valor').hidden = $('l-ligacoes').hidden = $('l-juntar').hidden = $('s-limites').hidden = !s.temNotificacoes;
     $('s-musica').hidden = !s.temNotificacoes;
@@ -689,13 +826,14 @@ window.nativo = {
     $('sem-acesso').hidden = s.acesso || !s.temNotificacoes;
     $('leve').hidden = s.temNotificacoes;
     lerSilencio();
+    mostrarClima(s); mostrarEntradas(); foco = s.foco; mostrarFoco();
     mostrarLembretes(); mostrarAlarmes();
     if (!$('t-relogio').hidden && s.temNotificacoes) mostrarLimites();
     apps = s.temNotificacoes ? s.apps : [];
     if (!$('t-avisos').hidden) mostrarApps();
   }
 };
-for (const op of ['semgrupos', 'ligacoes', 'juntar', 'alarmecelular', 'musica', 'semvalor', 'dormir', 'trabalho', 'sabado']) $(op).onchange = () => { Android.ligarOpcao(op, $(op).checked); lerSilencio(); if (op === 'alarmecelular') mostrarAlarmes(); };
+for (const op of OPCOES) campoDe(op).onchange = () => { Android.ligarOpcao(op, campoDe(op).checked); lerSilencio(); if (op === 'alarmecelular') mostrarAlarmes(); };
 
 // Ajustes: ficam guardados no celular e vao para o relogio so quando voce salva.
 const CAMPOS = ['agua-on', 'agua-min', 'agua-ini', 'agua-fim', 'mexer-on', 'mexer-min', 'mexer-ini', 'mexer-fim', 'meta', 'altura', 'peso', 'nasc', 'sexo', 'qr', 'qr-lugar'];
@@ -724,7 +862,7 @@ $('salvar-lembretes').onclick = async () => {
 $('salvar-meta').onclick = () => {
   const m = entre('meta', 1000, 50000);
   if (!m) { status('A meta precisa ficar entre 1.000 e 50.000 passos.'); return; }
-  gravarAjustes(); desenharSemana();
+  gravarAjustes(); desenharSemana(); Android.guardarMeta(m);
   const h = historico[chave(new Date())]; if (h && h.passos) mostrarPassos(h.passos);
   comando('salvar-meta', montar(0x49, 2, [m & 255, m >>> 8 & 255, m >>> 16 & 255, m >>> 24 & 255]), 'Meta de ' + num(m) + ' passos enviada.');
 };
@@ -809,6 +947,7 @@ $('copiar').onclick = () => {
   $('copiar').textContent = 'Copiado';
   setTimeout(() => { $('copiar').textContent = 'Copiar registro'; }, 2000);
 };
+Android.guardarMeta(metaAtual());
 nativo.sincronizar();
 </script>
 </body>
