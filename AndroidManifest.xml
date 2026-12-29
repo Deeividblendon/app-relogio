@@ -57,11 +57,39 @@
 
         <receiver android:name=".TarefaReceiver" android:exported="false" />
 
-        <receiver android:name=".WidgetProvider" android:exported="false" android:label="Pulso">
+        <receiver android:name=".WidgetProvider" android:exported="false" android:label="Resumo do dia">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget" />
         </receiver>
+
+        <receiver android:name=".PassosWidget" android:exported="false" android:label="Passos">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_passos" />
+        </receiver>
+
+        <receiver android:name=".PainelWidget" android:exported="false" android:label="Painel">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_painel" />
+        </receiver>
+
+        <receiver android:name=".BotaoWidget" android:exported="false" android:label="Botão">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_botao" />
+        </receiver>
+
+        <!-- A tela inicial precisa abrir esta tela para perguntar o que o botao faz. -->
+        <activity android:name=".BotaoActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>
