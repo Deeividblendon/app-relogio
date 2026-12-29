@@ -68,6 +68,7 @@ final class Clima {
                     .put("chuva", d.getJSONArray("precipitation_probability_max").optInt(0, 0)).put("dia", d.getJSONArray("time").getString(0));
             p.edit().putString("clima", r.toString()).putLong("clima_quando", System.currentTimeMillis()).commit();
             enviar(c);
+            WidgetProvider.desenhar(c);
             return true;
         } catch (IOException | JSONException e) {
             return false;

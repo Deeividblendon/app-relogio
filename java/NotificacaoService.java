@@ -8,7 +8,7 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Le as notificacoes dos apps escolhidos e repassa ao relogio. Nada e gravado. */
+/** Le as notificacoes dos apps escolhidos e repassa ao relogio. So o valor e a hora das entradas de dinheiro ficam gravados. */
 public class NotificacaoService extends NotificationListenerService {
     private final Map<String, String> ultimas = new LinkedHashMap<String, String>() {
         @Override
@@ -81,6 +81,14 @@ public class NotificacaoService extends NotificationListenerService {
             texto = tudo;
         }
         if (conteudo.equals(ultimas.put(chave, conteudo))) return;
+        if (regra == null && !grupo(e)) {
+            boolean novo = Filtros.numero(quem);
+            Esquecidas.chegou(this, conversa, quem, novo);
+            if (novo && Apps.opcao(this, "contatonovo")) {
+                titulo = "NOVO CONTATO";
+                texto = quem + ": " + texto;
+            }
+        }
         if (Silencio.cala(this, quem, titulo + " " + texto)) return;
         if (regra == null && Apps.opcao(this, "juntar")) {
             Juntar.chegou(this, conversa, Apps.tipo(pacote), titulo, texto);
@@ -104,6 +112,7 @@ public class NotificacaoService extends NotificationListenerService {
     public void onNotificationRemoved(StatusBarNotification sbn) {
         Ligacoes.saiu(sbn);
         Juntar.lida(sbn.getKey());
+        Esquecidas.lida(this, sbn.getKey());
         ultimas.remove(sbn.getKey());
         // Acabou a corrida: a proxima comeca do zero.
         String regra = Apps.regra(sbn.getPackageName());

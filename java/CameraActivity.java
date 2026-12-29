@@ -30,6 +30,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.util.Size;
+import android.view.Choreographer;
 import android.view.Gravity;
 import android.view.OrientationEventListener;
 import android.view.Surface;
@@ -39,6 +40,7 @@ import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -69,6 +71,9 @@ public class CameraActivity extends Activity implements RelogioService.Ouvinte {
     private Size tamanhoVideo;
     private Gravacao gravacao;
     private long inicio;
+    /** Teleprompter. Aparece so na tela, nao no video. */
+    private ScrollView roteiro;
+    private String texto = "";
     /** Muda a cada abertura, para ignorar respostas atrasadas da camera anterior. */
     private int vez;
 
@@ -111,6 +116,7 @@ public class CameraActivity extends Activity implements RelogioService.Ouvinte {
         baixo.addView(botaoVideo, lv);
         baixo.addView(barra, new LinearLayout.LayoutParams(-1, -2));
         tela.addView(baixo, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        if (getIntent().getBooleanExtra("roteiro", false)) montarRoteiro(m);
         setContentView(tela);
         visor.setSurfaceTextureListener(superficie);
         giro = new OrientationEventListener(this) {
@@ -121,6 +127,7 @@ public class CameraActivity extends Activity implements RelogioService.Ouvinte {
         };
         som.load(MediaActionSound.SHUTTER_CLICK);
         if (!tem()) requestPermissions(new String[] {Manifest.permission.CAMERA}, 1);
+        else if (roteiro != null) trocarModo();
     }
 
     private Button botao(String texto, View.OnClickListener acao) {
@@ -145,8 +152,10 @@ public class CameraActivity extends Activity implements RelogioService.Ouvinte {
         if (codigo == 2) {
             if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) trocarModo();
             else aviso.setText("Sem a permissão de microfone não dá para gravar vídeo.");
-        } else if (tem()) abrir();
-        else aviso.setText("Sem a permissão de câmera não dá para tirar foto.");
+        } else if (tem()) {
+            abrir();
+            if (roteiro != null && !video) trocarModo();
+        } else aviso.setText("Sem a permissão de câmera não dá para tirar foto.");
     }
 
     @Override
@@ -199,13 +208,52 @@ public class CameraActivity extends Activity implements RelogioService.Ouvinte {
     @Override
     public void estado(String texto, boolean conectado) {
         if (conectado) modo(2);
-        aviso.setText(conectado ? "Toque no botão de foto do relógio" : "Relógio: " + texto);
+        if (gravacao == null) aviso.setText(conectado ? instrucao() : "Relógio: " + texto);
     }
 
     @Override
     public void recebido(byte[] b) {
         if (disparo(b)) disparar();
     }
+
+    private String instrucao() {
+        return video ? "O botão do relógio começa e para a gravação" : "Toque no botão de foto do relógio";
+    }
+
+    // ---- teleprompter ----
+
+    private void montarRoteiro(int m) {
+        lente = CameraCharacteristics.LENS_FACING_FRONT;
+        texto = Apps.prefs(this).getString("roteiro", "");
+        int alto = getResources().getDisplayMetrics().heightPixels * 2 / 5;
+        TextView t = new TextView(this);
+        t.setText(texto);
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(28);
+        t.setGravity(Gravity.CENTER_HORIZONTAL);
+        t.setLineSpacing(0, 1.2f);
+        t.setPadding(m, m * 3, m, alto); // a sobra embaixo deixa a ultima linha subir ate o alto
+        roteiro = new ScrollView(this);
+        roteiro.setBackgroundColor(Color.argb(170, 0, 0, 0));
+        roteiro.setVerticalScrollBarEnabled(false);
+        roteiro.addView(t);
+        tela.addView(roteiro, 1, new FrameLayout.LayoutParams(-1, alto, Gravity.TOP));
+        ((FrameLayout.LayoutParams) aviso.getLayoutParams()).topMargin = alto;
+        aviso.setPadding(m, m, m, m);
+    }
+
+    /** Sobe o texto no ritmo da fala, junto com a gravacao. */
+    private final Choreographer.FrameCallback rolar = new Choreographer.FrameCallback() {
+        @Override
+        public void doFrame(long quadro) {
+            if (gravacao == null) return;
+            int altura = roteiro.getChildAt(0).getHeight() - roteiro.getHeight();
+            long total = Contas.leitura(texto, Apps.prefs(CameraActivity.this).getInt("roteiro_ppm", 130));
+            float parte = Math.min(1f, (SystemClock.elapsedRealtime() - inicio) / (float) total);
+            roteiro.scrollTo(0, Math.round(altura * parte));
+            if (parte < 1) Choreographer.getInstance().postFrameCallback(this);
+        }
+    };
 
     // ---- foto ----
 
@@ -271,7 +319,7 @@ public class CameraActivity extends Activity implements RelogioService.Ouvinte {
         }
         video = !video;
         botaoVideo.setText(video ? "Modo: vídeo" : "Modo: foto");
-        aviso.setText(video ? "O botão do relógio começa e para a gravação" : "Toque no botão de foto do relógio");
+        aviso.setText(instrucao());
     }
 
     private void gravar() {
@@ -296,6 +344,7 @@ public class CameraActivity extends Activity implements RelogioService.Ouvinte {
                         sessao = nova;
                         inicio = SystemClock.elapsedRealtime();
                         contarVideo.run();
+                        if (roteiro != null) Choreographer.getInstance().postFrameCallback(rolar);
                     } catch (CameraAccessException | RuntimeException e) {
                         semVideo();
                     }
@@ -333,6 +382,7 @@ public class CameraActivity extends Activity implements RelogioService.Ouvinte {
         Gravacao g = gravacao;
         gravacao = null;
         sessao = null;
+        if (roteiro != null) roteiro.scrollTo(0, 0);
         boolean ok = g.terminar();
         aviso.setText(ok ? "Vídeo salvo na Galeria" : "Vídeo curto demais. Não foi salvo.");
         if (continuar && camera != null) preparar(vez);

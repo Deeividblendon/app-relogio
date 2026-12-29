@@ -64,7 +64,16 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
         web.getSettings().setDomStorageEnabled(true); // guarda historico e ajustes no proprio celular
         web.addJavascriptInterface(new Ponte(), "Android");
         setContentView(web);
+        if (b == null && Acoes.LEMBRETE.name().equals(getIntent().getAction())) destino = "lembrete";
         web.loadUrl("file:///android_asset/index.html");
+    }
+
+    private volatile String destino = "";
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if (Acoes.LEMBRETE.name().equals(i.getAction())) destino = "lembrete";
     }
 
     @Override
@@ -225,7 +234,7 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
     }
 
     private static final String[] OPCOES = {"semgrupos", "ligacoes", "juntar", "alarmecelular", "musica", "musicanome", "semvalor", "faturas", "bateria",
-            "bomdia", "resumo", "focosilencio", "acharcelular", "dormir", "trabalho", "sabado"};
+            "bomdia", "resumo", "focosilencio", "acharcelular", "contatonovo", "esquecida", "dormir", "trabalho", "sabado"};
     /** Texto esperando a pessoa escolher onde salvar. */
     private String paraSalvar;
 
@@ -385,7 +394,9 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
                 o.put("tocando", Musica.atual == null ? "" : Musica.atual.agora);
                 for (String op : OPCOES) o.put(op, Apps.opcao(MainActivity.this, op));
                 SharedPreferences p = Apps.prefs(MainActivity.this);
-                for (String k : new String[] {"dormir_ini", "dormir_fim", "trabalho_ini", "trabalho_fim", "contatos", "palavras", "bomdia_hora", "resumo_hora", "cidade"}) o.put(k, p.getString(k, ""));
+                for (String k : new String[] {"dormir_ini", "dormir_fim", "trabalho_ini", "trabalho_fim", "contatos", "palavras", "bomdia_hora", "resumo_hora", "cidade", "roteiro"}) o.put(k, p.getString(k, ""));
+                o.put("ppm", p.getInt("roteiro_ppm", 130)).put("esquecidaMin", p.getInt("esquecida_min", 30))
+                        .put("timer", new JSONObject().put("fim", p.getLong("timer_fim", 0)));
                 o.put("aniversarios", tem(Manifest.permission.READ_CONTACTS));
                 o.put("clima", Clima.ultimo(MainActivity.this));
                 o.put("foco", new JSONObject().put("fim", p.getLong("foco_fim", 0)).put("trabalho", p.getBoolean("foco_trabalho", true))
@@ -507,8 +518,8 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
         }
 
         @JavascriptInterface
-        public boolean criarLembrete(String texto, String hora, boolean todoDia) {
-            return Agenda.criar(MainActivity.this, texto, hora, todoDia);
+        public boolean criarLembrete(String texto, String hora, int dias) {
+            return Agenda.criar(MainActivity.this, texto, hora, dias);
         }
 
         @JavascriptInterface
@@ -573,6 +584,36 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
         @JavascriptInterface
         public void abrirCamera() {
             main.post(() -> startActivity(new Intent(MainActivity.this, CameraActivity.class)));
+        }
+
+        /** Camera frontal em modo video, com o texto passando no alto da tela. */
+        @JavascriptInterface
+        public void abrirRoteiro(String texto, int palavrasPorMinuto) {
+            Apps.prefs(MainActivity.this).edit().putString("roteiro", texto).putInt("roteiro_ppm", Math.max(60, Math.min(250, palavrasPorMinuto))).commit();
+            main.post(() -> startActivity(new Intent(MainActivity.this, CameraActivity.class).putExtra("roteiro", true)));
+        }
+
+        @JavascriptInterface
+        public void contar(int minutos) {
+            if (minutos >= 1 && minutos <= 180) Avisos.contar(MainActivity.this, minutos);
+        }
+
+        @JavascriptInterface
+        public void pararTimer() {
+            Avisos.pararTimer(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void esperaResposta(int minutos) {
+            if (minutos >= 5 && minutos <= 240) Apps.prefs(MainActivity.this).edit().putInt("esquecida_min", minutos).apply();
+        }
+
+        /** O que o widget pediu para abrir. Vale uma vez. */
+        @JavascriptInterface
+        public String destino() {
+            String d = destino;
+            destino = "";
+            return d;
         }
 
         @JavascriptInterface

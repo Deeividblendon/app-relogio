@@ -45,6 +45,11 @@ final class Filtros {
         return simples(texto).replaceAll("\\d+([.,:]\\d+)?\\s*(km|m|min|h)?\\b", "").replaceAll("[^a-z]+", " ").trim();
     }
 
+    /** O titulo e um numero de telefone, sinal de que nao esta nos contatos. */
+    static boolean numero(String titulo) {
+        return titulo.matches("[+(\\d][\\d\\s()\\-\u00A0\u2010\u2011\u202A\u202C]{7,}") && titulo.replaceAll("\\D", "").length() >= 8;
+    }
+
     static String semValor(String texto) {
         return VALOR.matcher(texto).replaceAll("R\\$ ***");
     }

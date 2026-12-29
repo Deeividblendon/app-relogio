@@ -20,7 +20,7 @@ import org.json.JSONObject;
  * O celular so acorda na hora marcada. Os alarmes tocam sozinhos no relogio, mesmo longe do celular.
  */
 final class Agenda {
-    static final String LEMBRAR = "lembrar", JUNTAR = "juntar", ALARMES = "alarmes";
+    static final String LEMBRAR = "lembrar", JUNTAR = "juntar", ALARMES = "alarmes", ESQUECIDA = "esquecida";
     private static final long DIA = 24 * 60 * 60 * 1000L;
 
     private Agenda() {}
@@ -37,22 +37,26 @@ final class Agenda {
 
     /** Proxima vez que este horario acontece. */
     static long proxima(int minutoDoDia) {
+        return proxima(minutoDoDia, 0);
+    }
+
+    static long proxima(int minutoDoDia, int dias) {
         Calendar q = Calendar.getInstance();
         q.set(Calendar.HOUR_OF_DAY, minutoDoDia / 60);
         q.set(Calendar.MINUTE, minutoDoDia % 60);
         q.set(Calendar.SECOND, 0);
         q.set(Calendar.MILLISECOND, 0);
-        if (q.getTimeInMillis() <= System.currentTimeMillis()) q.add(Calendar.DAY_OF_MONTH, 1);
+        q.add(Calendar.DAY_OF_MONTH, Contas.diasAte(q.get(Calendar.DAY_OF_WEEK) - 1, q.getTimeInMillis() <= System.currentTimeMillis(), dias));
         return q.getTimeInMillis();
     }
 
-    static synchronized boolean criar(Context c, String texto, String hora, boolean todoDia) {
+    static synchronized boolean criar(Context c, String texto, String hora, int dias) {
         int m = Filtros.minutos(hora);
-        if (m < 0 || texto.trim().isEmpty()) return false;
+        if (m < 0 || dias < 0 || dias > 127 || texto.trim().isEmpty()) return false;
         JSONArray l = ler(c, "lembretes");
         try {
             l.put(new JSONObject().put("id", System.currentTimeMillis()).put("texto", texto.trim()).put("minuto", m)
-                    .put("todoDia", todoDia).put("quando", proxima(m)));
+                    .put("dias", dias).put("quando", proxima(m, dias)));
         } catch (JSONException e) {
             throw new IllegalStateException(e);
         }
@@ -68,7 +72,7 @@ final class Agenda {
         marcar(c);
     }
 
-    /** Dispara os vencidos, descarta os de uma vez so e adia os de todo dia. */
+    /** Dispara os vencidos, descarta os de uma vez so e adia os que se repetem. */
     static synchronized void lembrar(Context c) {
         JSONArray l = ler(c, "lembretes"), novo = new JSONArray();
         long agora = System.currentTimeMillis();
@@ -77,9 +81,10 @@ final class Agenda {
             long quando = o.optLong("quando");
             if (quando <= agora + 1000) {
                 avisar(c, o.optLong("id"), o.optString("texto"), quando < agora - 10 * 60 * 1000);
-                if (!o.optBoolean("todoDia")) continue;
+                int dias = o.optInt("dias", o.optBoolean("todoDia") ? 127 : 0); // ate a 2.3 so havia "todo dia"
+                if (dias == 0) continue;
                 try {
-                    o.put("quando", proxima(o.optInt("minuto")));
+                    o.put("quando", proxima(o.optInt("minuto"), dias));
                 } catch (JSONException e) {
                     throw new IllegalStateException(e);
                 }
@@ -116,6 +121,7 @@ final class Agenda {
         for (int i = 0; i < l.length(); i++) menor = Math.min(menor, l.optJSONObject(i).optLong("quando"));
         if (menor == Long.MAX_VALUE) c.getSystemService(AlarmManager.class).cancel(tarefa(c, LEMBRAR));
         else acordar(c, LEMBRAR, menor);
+        WidgetProvider.desenhar(c);
     }
 
     static PendingIntent tarefa(Context c, String nome) {

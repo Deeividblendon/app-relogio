@@ -118,6 +118,17 @@ final class Contas {
         return codigo >= 95 ? 4 : 3; // tempestade ou chuva
     }
 
+    /** Dias ate a proxima vez. Bit 0 e domingo. Sem dias marcados, vale o proximo horario que vier. */
+    static int diasAte(int hoje, boolean jaPassou, int dias) {
+        for (int i = jaPassou ? 1 : 0; i <= 7; i++) if (dias == 0 || (dias >> (hoje + i) % 7 & 1) == 1) return i;
+        return 1;
+    }
+
+    /** Quanto tempo leva para ler o texto em voz alta, em milissegundos. */
+    static long leitura(String texto, int palavrasPorMinuto) {
+        return Math.max(1, texto.trim().split("\\s+").length) * 60000L / palavrasPorMinuto;
+    }
+
     /** Texto de varias mensagens juntas. */
     static String juntas(int quantas, String ultima) {
         return quantas < 2 ? ultima : quantas + " mensagens. Última: " + ultima;

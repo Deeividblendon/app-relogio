@@ -25,7 +25,7 @@ import org.json.JSONObject;
 
 /** Avisos que o proprio app cria: bom dia, resumo da noite, foco, bateria e achar o celular. */
 final class Avisos {
-    static final String BOM_DIA = "bomdia", RESUMO = "resumo", FOCO = "foco", LER = "ler";
+    static final String BOM_DIA = "bomdia", RESUMO = "resumo", FOCO = "foco", LER = "ler", TIMER = "timer";
 
     private Avisos() {}
 
@@ -55,6 +55,8 @@ final class Avisos {
         }
         long fim = p.getLong("foco_fim", 0);
         if (fim > 0) Agenda.acordar(c, FOCO, Math.max(fim, System.currentTimeMillis() + 1000));
+        long timer = p.getLong("timer_fim", 0);
+        if (timer > 0) Agenda.acordar(c, TIMER, Math.max(timer, System.currentTimeMillis() + 1000));
         Agenda.deTempos(c, LER, WidgetProvider.existe(c) || Clima.ligado(c));
     }
 
@@ -134,6 +136,57 @@ final class Avisos {
             mandar(c, "FOCO", "Bloco " + (ciclo + 1) + " de " + ciclos + ". " + foco + " minutos.");
         }
         marcar(c);
+    }
+
+    // ---- timer ----
+
+    static void contar(Context c, int minutos) {
+        Apps.prefs(c).edit().putInt("timer_min", minutos).putLong("timer_fim", System.currentTimeMillis() + minutos * 60000L).commit();
+        marcar(c);
+    }
+
+    static void pararTimer(Context c) {
+        Apps.prefs(c).edit().remove("timer_fim").commit();
+        Agenda.cancelar(c, TIMER);
+    }
+
+    static void acabouTimer(Context c) {
+        SharedPreferences p = Apps.prefs(c);
+        long fim = p.getLong("timer_fim", 0);
+        if (fim == 0 || fim > System.currentTimeMillis() + 2000) return;
+        int m = p.getInt("timer_min", 0);
+        pararTimer(c);
+        mandar(c, "TIMER", "Acabou: " + m + (m == 1 ? " minuto." : " minutos."));
+    }
+
+    // ---- botoes dos widgets ----
+
+    static void acharRelogio() {
+        RelogioService s = RelogioService.atual;
+        if (s == null || !s.conectado()) return;
+        s.enviar(Quadros.montar(0x00, Quadros.GRAVAR, new byte[] {1, 1}));
+        main.postDelayed(() -> s.enviar(Quadros.montar(0x00, Quadros.GRAVAR, new byte[] {0, 0})), 10000);
+    }
+
+    /** O mesmo botao comeca e para. O relogio vibra para confirmar. */
+    static void botaoTimer(Context c) {
+        if (Apps.prefs(c).getLong("timer_fim", 0) > System.currentTimeMillis()) {
+            pararTimer(c);
+            noRelogio("TIMER", "Cancelado.");
+        } else {
+            contar(c, 5);
+            noRelogio("TIMER", "5 minutos, contando.");
+        }
+    }
+
+    static void botaoFoco(Context c) {
+        SharedPreferences p = Apps.prefs(c);
+        if (p.getLong("foco_fim", 0) > System.currentTimeMillis()) {
+            pararFoco(c);
+            noRelogio("FOCO", "Encerrado.");
+        } else {
+            focar(c, p.getInt("foco_min", 25), p.getInt("foco_pausa", 5), p.getInt("foco_ciclos", 4));
+        }
     }
 
     // ---- achar o celular ----

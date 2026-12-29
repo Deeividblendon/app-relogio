@@ -45,7 +45,7 @@ final class Apps {
     }
 
     /** Opcoes que ja vem ligadas. */
-    private static final List<String> LIGADAS = Arrays.asList("ligacoes", "juntar", "faturas", "bateria", "bomdia", "resumo", "focosilencio");
+    private static final List<String> LIGADAS = Arrays.asList("ligacoes", "juntar", "faturas", "bateria", "bomdia", "resumo", "focosilencio", "contatonovo", "esquecida");
 
     private Apps() {}
 
