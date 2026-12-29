@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_tudo"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_fundo" android:gravity="center"
+    android:orientation="vertical" android:padding="4dp">
+    <ImageView android:id="@+id/w_icone" android:layout_width="28dp" android:layout_height="28dp"
+        android:src="@drawable/w_camera" />
+    <TextView android:id="@+id/w_nome" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:gravity="center" android:maxLines="1" android:ellipsize="end" android:text="Botão"
+        android:textColor="#F2F2F8" android:textSize="11sp" />
+</LinearLayout>
