@@ -197,6 +197,7 @@
     <label id="l-grupos" class="app"><span>Silenciar grupos</span><input type="checkbox" id="semgrupos"></label>
     <label class="app"><span>Faturas e boletos<small>Bancos e Brisacliente, quando avisarem do vencimento</small></span><input type="checkbox" id="faturas"></label>
     <label class="app"><span>Bateria do celular<small>Fraca, ou cheia no carregador</small></span><input type="checkbox" id="bateria-cel"></label>
+    <label class="app"><span>Todos os avisos dos bancos<small>Compras, cartão e o resto, além do dinheiro que entra</small></span><input type="checkbox" id="bancotudo"></label>
     <label id="l-valor" class="app"><span>Esconder o valor do Pix</span><input type="checkbox" id="semvalor"></label>
     <details id="s-silencio">
       <summary><svg class="i"><use href="#i-lua"/></svg><span>Horário silencioso<small id="r-silencio">Desligado</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
@@ -214,6 +215,10 @@
       </div>
     </details>
     <div id="apps"></div>
+    <h2>Outros apps</h2>
+    <p class="fraco">Todos os apps do celular. Ligue só os que valem uma vibração.</p>
+    <label class="campo">Procurar<input type="text" id="busca" placeholder="Nome do app" autocomplete="off"></label>
+    <div id="outros"></div>
     <div class="par"><button id="testar" class="botao">Enviar um teste</button></div>
   </section>
 
@@ -445,7 +450,8 @@ function montar(cmd, tipo, dados) {
   return Uint8Array.from([0xbc, cmd, tipo, dados.length, ...dados, dados.reduce((s, x) => s + x, 0) & 255]);
 }
 async function enviar(b) {
-  log('ENVIADO: ' + hex(b));
+  // O QR leva a chave Pix: no registro fica so o comeco.
+  log('ENVIADO: ' + (b[1] === 0x6c || b[1] === 0x6d ? hex(b.slice(0, 5)) + ' (QR escondido)' : hex(b)));
   Android.enviar(hex(b).replace(/ /g, ''));
 }
 
@@ -572,25 +578,32 @@ function tratar(cmd, d) {
     if (d[14] && d[15]) valor('pa', d[14] + '/' + d[15]);
   }
   if (cmd === 0x5c && d[0]) { bpmVivo = { y: d[0], quando: new Date() }; mostrarBpm(d[0], bpmVivo.quando); }
-  if ((cmd === 0x6c || cmd === 0x6d) && d.length === 1) status(d[0] === 1 ? 'O relógio aceitou o QR. Procure a tela de QR nele.' : 'O relógio recusou o QR. Tente outro lugar.');
+  if ((cmd === 0x6c || cmd === 0x6d) && d.length === 1) status('O relógio recebeu o QR (resposta ' + d[0] + '). Procure a tela de QR nele.');
   if (cmd === 0x4b) dias7(d);
   if (cmd === 0x5f && d.length >= 48) desenhar(d.slice(-48));
 }
-// Sono: minutos acordado, leve e profundo; inicio; fim (4 bytes cada). Depois vem o detalhe por fase.
+// Sono: tres ou quatro totais em minutos (o primeiro e acordado), inicio e fim, com 4 bytes cada. Depois, o detalhe por fase.
 function sono(d) {
-  if (d.length < 20) return;
-  const inicio = u32(d, 12), fim = u32(d, 16), total = fim - inicio;
-  if (total <= 0 || total > 86400) return;
-  let min = u32(d, 4) + u32(d, 8);
-  if (min * 60 > total + 600) { // totais estranhos: soma pelas fases
+  const h = [12, 16].find(i => i + 8 <= d.length && u32(d, i) > 1.6e9 && u32(d, i + 4) > u32(d, i) && u32(d, i + 4) - u32(d, i) <= 86400);
+  if (!h) return;
+  const fim = u32(d, h + 4), total = (fim - u32(d, h)) / 60;
+  let min = 0;
+  for (let i = 4; i < h; i += 4) min += u32(d, i);
+  if (!min || min > total + 10) { // totais estranhos: soma pelas fases
     min = 0;
-    for (let i = 20; i + 1 < d.length; i += 2) if (d[i]) min += d[i + 1];
+    for (let i = h + 8; i + 1 < d.length; i += 2) if (d[i]) min += d[i + 1];
   }
-  if (!min) return;
+  if (!min || min > total + 10) return;
   const dia = chaveRelogio(fim), idade = (Date.now() - Date.parse(dia + 'T12:00')) / 86400000;
-  if (idade > 9 || idade < -1) return;
+  if (idade > 15 || idade < -1) return;
   guardar(dia, { sono: min });
   if (dia === chave(new Date())) valor('sono', horas(min));
+}
+// Noites que chegaram com o app fechado. O relogio entrega cada uma so uma vez.
+let noitesVistas = 0;
+function lerNoites(lista) {
+  for (const h of lista) sono(h.match(/../g).map(x => parseInt(x, 16)).slice(4, -1));
+  if (lista.length !== noitesVistas) { noitesVistas = lista.length; for (const h of lista) log('SONO GUARDADO: ' + h.match(/../g).join(' ')); }
 }
 function mostrarBpm(y, quando) {
   valor('bpm', y + ' bpm');
@@ -647,14 +660,33 @@ function mostrarEstado(texto, conectado) {
   if (novo) lerTudo();
 }
 // O codigo Android chama estas funcoes.
-const OPCOES = ['semgrupos', 'ligacoes', 'juntar', 'alarmecelular', 'musica', 'musicanome', 'semvalor', 'faturas', 'bateria', 'bomdia', 'resumo', 'focosilencio', 'acharcelular', 'contatonovo', 'esquecida', 'dormir', 'trabalho', 'sabado'];
+const OPCOES = ['semgrupos', 'ligacoes', 'juntar', 'alarmecelular', 'musica', 'musicanome', 'semvalor', 'faturas', 'bateria', 'bomdia', 'resumo', 'focosilencio', 'acharcelular', 'contatonovo', 'esquecida', 'bancotudo', 'dormir', 'trabalho', 'sabado'];
 // Dois nomes ja eram de outros elementos da tela.
 const campoDe = op => $({ bateria: 'bateria-cel', resumo: 'resumo-on' }[op] || op);
 const HORAS = ['dormir_ini', 'dormir_fim', 'trabalho_ini', 'trabalho_fim'];
 let apps = [], icones = {};
 // O relogio nao aceita icone novo: cada app usa um dos que ja existem nele.
 const NO_RELOGIO = { 'br.com.intermedium': 'olho vermelho', 'br.com.bb.android': 'fantasma amarelo', 'com.nu.production': 'pinguim', 'com.picpay': 'balões verdes', 'com.votorantim.bvpd': '"in" azul', 'br.gov.caixa.tem': '"S" azul', 'com.taxis99': '"TALK" amarelo', 'com.google.android.calendar': 'envelope azul', 'com.samsung.android.calendar': 'envelope azul', 'com.anthropic.claude': 'X branco', 'com.duolingo': 'balão verde', 'com.google.android.apps.maps': 'balão comum' };
-const GRUPOS = [['Mensagens', '', a => !a.regra], ['Dinheiro recebido', 'Só avisa quando entra dinheiro.', a => a.regra === 'banco'], ['Dia a dia', 'A 99 avisa a cada etapa, o Duolingo uma vez por dia e o Maps a cada curva.', a => a.regra && a.regra !== 'banco']];
+const GRUPOS = [['Mensagens', '', a => !a.regra], ['Dinheiro recebido', 'Avisa quando entra dinheiro. Para receber o resto, ligue "Todos os avisos dos bancos".', a => a.regra === 'banco'], ['Dia a dia', 'A 99 avisa a cada etapa, o Duolingo uma vez por dia e o Maps a cada curva.', a => a.regra && a.regra !== 'banco']];
+let outros = [];
+// O icone so e buscado quando a linha aparece na tela.
+const olho = new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) { const k = e.target.dataset.pacote; e.target.src = icones[k] = icones[k] || Android.icone(k); olho.unobserve(e.target); } }, { rootMargin: '300px' });
+const simples = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function mostrarOutros() {
+  const q = simples($('busca').value.trim());
+  $('outros').textContent = '';
+  // Os ligados vem primeiro.
+  for (const a of [...outros].sort((x, y) => y.ligado - x.ligado)) {
+    if (q && !simples(a.nome).includes(q)) continue;
+    const l = novo('label', '', 'app'), c = novo('input'), im = novo('img');
+    im.alt = ''; im.dataset.pacote = a.pacote; olho.observe(im);
+    c.type = 'checkbox'; c.checked = a.ligado;
+    c.onchange = () => { a.ligado = c.checked; Android.ligarApp(a.pacote, c.checked); };
+    l.append(im, novo('span', a.nome), c); $('outros').append(l);
+  }
+  if (!$('outros').children.length) $('outros').append(novo('p', 'Nenhum app com esse nome.', 'fraco'));
+}
+$('busca').oninput = mostrarOutros;
 function mostrarApps() {
   $('apps').textContent = '';
   for (const [titulo, nota, serve] of GRUPOS) {
@@ -847,7 +879,7 @@ function abrir(tela) {
     $('t-' + b.dataset.tela).hidden = !esta;
   }
   $('titulo').textContent = TITULOS[tela];
-  if (tela === 'avisos') mostrarApps();
+  if (tela === 'avisos') { mostrarApps(); outros = JSON.parse(Android.outrosApps()); mostrarOutros(); }
   if (tela === 'semana') mostrarEntradas();
   if (tela === 'relogio' && !$('s-limites').hidden) mostrarLimites();
   scrollTo(0, 0);
@@ -902,6 +934,9 @@ window.nativo = {
     mostrarClima(s); mostrarEntradas(); foco = s.foco; mostrarFoco();
     timerFim = s.timer.fim; mostrarTimer();
     if (s.roteiro && !$('roteiro').value) { $('roteiro').value = s.roteiro; $('ppm').value = s.ppm; }
+    lerNoites(s.noites || []);
+    if (s.sonoHoje > 0) { guardar(chave(new Date()), { sono: s.sonoHoje }); valor('sono', horas(s.sonoHoje)); }
+    for (const [dia, v] of Object.entries(s.batimentos || {})) guardar(dia, { bpmMin: Math.floor(v / 1000), bpmMax: v % 1000 });
     tempoRoteiro(); $('esquecida-min').value = s.esquecidaMin;
     if (Android.destino() === 'lembrete') irLembrete();
     mostrarLembretes(); mostrarAlarmes();
