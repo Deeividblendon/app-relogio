@@ -82,14 +82,40 @@ final class Contas {
 
     /** Minutos dormidos (leve mais profundo), ou 0. */
     static long sono(int[] d) {
-        if (d.length < 20) return 0;
-        long total = u32(d, 16) - u32(d, 12), min = u32(d, 4) + u32(d, 8);
-        if (total <= 0 || total > 86400) return 0;
-        if (min * 60 > total + 600) { // totais estranhos: soma pelas fases
+        int h = horarios(d);
+        if (h < 0) return 0;
+        long total = (u32(d, h + 4) - u32(d, h)) / 60, min = 0;
+        for (int i = 4; i < h; i += 4) min += u32(d, i); // o primeiro total e o tempo acordado
+        if (min <= 0 || min > total + 10) { // totais estranhos: soma pelas fases
             min = 0;
-            for (int i = 20; i + 1 < d.length; i += 2) if (d[i] != 0) min += d[i + 1];
+            for (int i = h + 8; i + 1 < d.length; i += 2) if (d[i] != 0) min += d[i + 1];
         }
-        return min;
+        return min > total + 10 ? 0 : min;
+    }
+
+    /** Onde estao o inicio e o fim da noite. Antes deles vem tres ou quatro totais, conforme o relogio mande ou nao o sono REM. */
+    static int horarios(int[] d) {
+        for (int i = 12; i <= 16 && i + 8 <= d.length; i += 4) {
+            long a = u32(d, i), b = u32(d, i + 4);
+            if (a > 1_600_000_000L && b > a && b - a <= 86400) return i;
+        }
+        return -1;
+    }
+
+    /** Junta os pedacos de um quadro que veio partido. Devolve o quadro inteiro, ou null se ainda falta. */
+    static final class Remonta {
+        private byte[] parte = new byte[0];
+
+        byte[] juntar(byte[] b) {
+            boolean comeca = b.length >= 4 && (b[0] & 0xFF) == 0xBC;
+            if (parte.length == 0 && !comeca) return null;
+            if (parte.length > 0 && comeca && dados(b) != null) parte = new byte[0]; // o anterior se perdeu
+            byte[] t = java.util.Arrays.copyOf(parte, parte.length + b.length);
+            System.arraycopy(b, 0, t, parte.length, b.length);
+            int falta = (t[3] & 0xFF) + 5 - t.length;
+            parte = falta > 0 ? t : new byte[0];
+            return falta == 0 ? t : null;
+        }
     }
 
     private static final Pattern VALOR = Pattern.compile("R\\$\\s*(\\d{1,3}(?:\\.\\d{3})+|\\d+)(?:,(\\d{2}))?(?!\\d)");

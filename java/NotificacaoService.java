@@ -55,8 +55,8 @@ public class NotificacaoService extends NotificationListenerService {
             String tudo = titulo.isEmpty() ? texto : texto.isEmpty() ? titulo : titulo + ". " + texto;
             if (regra.equals("banco")) {
                 if (Filtros.entrada(tudo)) {
-                    if (!conteudo.equals(ultimas.get(chave))) Entradas.anotar(this, Apps.nome(pacote), tudo);
-                } else if (!Apps.opcao(this, "faturas") || !Filtros.fatura(tudo)) {
+                    if (!conteudo.equals(ultimas.get(chave))) Entradas.anotar(this, Apps.nome(this, pacote), tudo);
+                } else if (!Apps.opcao(this, "bancotudo") && (!Apps.opcao(this, "faturas") || !Filtros.fatura(tudo))) {
                     return;
                 }
                 if (Apps.opcao(this, "semvalor")) tudo = Filtros.semValor(tudo);
@@ -77,7 +77,7 @@ public class NotificacaoService extends NotificationListenerService {
                 chave = pacote;
                 conteudo = LocalDate.now().toString();
             }
-            titulo = Apps.nome(pacote);
+            titulo = Apps.nome(this, pacote);
             texto = tudo;
         }
         if (conteudo.equals(ultimas.put(chave, conteudo))) return;
@@ -90,7 +90,7 @@ public class NotificacaoService extends NotificationListenerService {
             }
         }
         if (Silencio.cala(this, quem, titulo + " " + texto)) return;
-        if (regra == null && Apps.opcao(this, "juntar")) {
+        if ((regra == null || regra.equals("outro")) && Apps.opcao(this, "juntar")) {
             Juntar.chegou(this, conversa, Apps.tipo(pacote), titulo, texto);
             return;
         }

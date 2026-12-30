@@ -2,9 +2,11 @@ package br.com.blendon.relogio;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /** Apps que podem mandar notificacao ao relogio e o numero de icone de cada um. */
@@ -54,7 +56,8 @@ final class Apps {
     }
 
     static boolean ligado(Context c, String pacote) {
-        return TODOS.containsKey(pacote) && prefs(c).getBoolean("app_" + pacote, pacote.equals("com.whatsapp") || regra(pacote) != null);
+        boolean padrao = TODOS.containsKey(pacote) && (pacote.equals("com.whatsapp") || regra(pacote) != null);
+        return prefs(c).getBoolean("app_" + pacote, padrao);
     }
 
     static boolean opcao(Context c, String nome) {
@@ -66,16 +69,27 @@ final class Apps {
         return pacote.contains("brisa") ? "brisa" : pacote;
     }
 
+    /** Nulo para os de mensagem. "outro" para qualquer app fora da lista: so chega se a pessoa ligar. */
     static String regra(String pacote) {
         Object[] a = TODOS.get(pacote);
-        return a != null && a.length > 2 ? (String) a[2] : null;
+        if (a == null) return "outro";
+        return a.length > 2 ? (String) a[2] : null;
     }
 
-    static String nome(String pacote) {
-        return (String) TODOS.get(pacote)[3];
+    /** Nome curto, que vira o titulo no relogio. */
+    static String nome(Context c, String pacote) {
+        Object[] a = TODOS.get(pacote);
+        if (a != null) return (String) a[3];
+        try {
+            PackageManager g = c.getPackageManager();
+            return g.getApplicationLabel(g.getApplicationInfo(pacote, 0)).toString().toUpperCase(new Locale("pt", "BR"));
+        } catch (PackageManager.NameNotFoundException e) {
+            return "AVISO";
+        }
     }
 
     static int tipo(String pacote) {
-        return (Integer) TODOS.get(pacote)[1];
+        Object[] a = TODOS.get(pacote);
+        return a == null ? 19 : (Integer) a[1];
     }
 }

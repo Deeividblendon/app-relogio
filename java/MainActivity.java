@@ -15,6 +15,7 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -35,11 +36,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
+import java.util.TreeMap;
 import java.util.Map;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -234,7 +238,7 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
     }
 
     private static final String[] OPCOES = {"semgrupos", "ligacoes", "juntar", "alarmecelular", "musica", "musicanome", "semvalor", "faturas", "bateria",
-            "bomdia", "resumo", "focosilencio", "acharcelular", "contatonovo", "esquecida", "dormir", "trabalho", "sabado"};
+            "bomdia", "resumo", "focosilencio", "acharcelular", "contatonovo", "esquecida", "bancotudo", "dormir", "trabalho", "sabado"};
     /** Texto esperando a pessoa escolher onde salvar. */
     private String paraSalvar;
 
@@ -397,6 +401,9 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
                 for (String k : new String[] {"dormir_ini", "dormir_fim", "trabalho_ini", "trabalho_fim", "contatos", "palavras", "bomdia_hora", "resumo_hora", "cidade", "roteiro"}) o.put(k, p.getString(k, ""));
                 o.put("ppm", p.getInt("roteiro_ppm", 130)).put("esquecidaMin", p.getInt("esquecida_min", 30))
                         .put("timer", new JSONObject().put("fim", p.getLong("timer_fim", 0)));
+                o.put("noites", Agenda.ler(MainActivity.this, "noites"));
+                o.put("sonoHoje", Dados.ler(MainActivity.this, "sono"));
+                o.put("batimentos", new JSONObject(p.getString("batimentos", "{}")));
                 o.put("aniversarios", tem(Manifest.permission.READ_CONTACTS));
                 o.put("clima", Clima.ultimo(MainActivity.this));
                 o.put("foco", new JSONObject().put("fim", p.getLong("foco_fim", 0)).put("trabalho", p.getBoolean("foco_trabalho", true))
@@ -418,7 +425,6 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
         /** Icone do app como imagem, para a lista de avisos. */
         @JavascriptInterface
         public String icone(String pacote) {
-            if (!Apps.TODOS.containsKey(pacote) && !Limites.APPS.containsKey(pacote)) return "";
             try {
                 Drawable d = getPackageManager().getApplicationIcon(pacote);
                 Bitmap b = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888);
@@ -430,6 +436,23 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
             } catch (PackageManager.NameNotFoundException e) {
                 return "";
             }
+        }
+
+        /** Todos os apps com icone na tela inicial que nao tem regra propria. */
+        @JavascriptInterface
+        public String outrosApps() {
+            PackageManager g = getPackageManager();
+            TreeMap<String, JSONObject> l = new TreeMap<>(Collator.getInstance(new Locale("pt", "BR")));
+            try {
+                for (ResolveInfo r : g.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
+                    String k = r.activityInfo.packageName, nome = r.activityInfo.applicationInfo.loadLabel(g).toString();
+                    if (k.equals(getPackageName()) || Apps.TODOS.containsKey(Apps.apelido(k))) continue;
+                    l.put(nome + "\n" + k, new JSONObject().put("pacote", k).put("nome", nome).put("regra", "outro").put("ligado", Apps.ligado(MainActivity.this, k)));
+                }
+            } catch (JSONException e) {
+                throw new IllegalStateException(e);
+            }
+            return new JSONArray(l.values()).toString();
         }
 
         private boolean instalado(String pacote) {
@@ -480,7 +503,7 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
 
         @JavascriptInterface
         public void ligarApp(String pacote, boolean ligado) {
-            if (Apps.TODOS.containsKey(pacote)) Apps.prefs(MainActivity.this).edit().putBoolean("app_" + pacote, ligado).apply();
+            if (Apps.TODOS.containsKey(pacote) || instalado(pacote)) Apps.prefs(MainActivity.this).edit().putBoolean("app_" + pacote, ligado).apply();
         }
 
         @JavascriptInterface
