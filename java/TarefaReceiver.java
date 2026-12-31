@@ -15,7 +15,7 @@ public class TarefaReceiver extends BroadcastReceiver {
             case Agenda.JUNTAR: Juntar.soltar(c); break;
             case Agenda.ALARMES: Agenda.enviarAlarmes(c); break;
             case Agenda.ESQUECIDA: Esquecidas.conferir(c); break;
-            case Avisos.TIMER: Avisos.acabouTimer(c); break;
+            case Avisos.TIMER: fora(() -> Avisos.acabouTimer(c)); break;
             case "ACHAR": Avisos.acharRelogio(); break;
             case "TIMER": Avisos.botaoTimer(c); break;
             case "FOCO": Avisos.botaoFoco(c); break;

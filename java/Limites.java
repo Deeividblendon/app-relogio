@@ -76,7 +76,7 @@ final class Limites {
             int dados = marca.startsWith(hoje + ":") ? Integer.parseInt(marca.substring(hoje.length() + 1)) : 0;
             RelogioService s = RelogioService.atual;
             if (devidos > dados && s != null && s.conectado()) {
-                s.enviar(Quadros.notificacao(19, "LIMITE", a.getValue() + ": " + min + " min hoje. Seu limite é " + limite + " min."));
+                s.enviar(Quadros.notificacao(Quadros.AVISO, "LIMITE", a.getValue() + ": " + min + " min hoje. Seu limite é " + limite + " min."));
                 p.edit().putString("avisado_" + a.getKey(), hoje + ":" + devidos).apply();
             }
             espera = Math.min(espera, Contas.falta(min, limite));

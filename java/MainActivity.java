@@ -501,6 +501,18 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
                     "Notificação de teste. Funcionou!"));
         }
 
+        /** Um aviso de cada tipo, com intervalo, para descobrir quais fazem este relogio vibrar. */
+        @JavascriptInterface
+        public void testarVibracao() {
+            RelogioService s = RelogioService.atual;
+            if (s == null) return;
+            int[] tipos = {Quadros.AVISO, 19, 13, 14, 5};
+            for (int i = 0; i < tipos.length; i++) {
+                int t = tipos[i], n = i + 1;
+                new Handler(Looper.getMainLooper()).postDelayed(() -> s.enviar(Quadros.notificacao(t, "TESTE " + n, "Vibrou? Anote o " + n + ".")), 10000L * i);
+            }
+        }
+
         @JavascriptInterface
         public void ligarApp(String pacote, boolean ligado) {
             if (Apps.TODOS.containsKey(pacote) || instalado(pacote)) Apps.prefs(MainActivity.this).edit().putBoolean("app_" + pacote, ligado).apply();

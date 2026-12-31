@@ -32,7 +32,7 @@ final class Avisos {
     static boolean noRelogio(String titulo, String texto) {
         RelogioService s = RelogioService.atual;
         if (s == null || !s.conectado()) return false;
-        s.enviar(Quadros.notificacao(19, titulo, texto));
+        s.enviar(Quadros.notificacao(Quadros.AVISO, titulo, texto));
         return true;
     }
 
@@ -44,6 +44,25 @@ final class Avisos {
         n.notify(titulo, 0, new Notification.Builder(c, "avisos").setSmallIcon(R.drawable.icone_aviso).setContentTitle(titulo).setContentText(texto)
                 .setStyle(new Notification.BigTextStyle().bigText(texto)).setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE)).build());
+    }
+
+    /**
+     * Para o que nao pode passar batido. A notificacao comum nem sempre vibra, entao usa antes o comando
+     * de achar o relogio por 3 segundos. O texto vai depois, para nao ficar coberto. Chamar fora da linha principal.
+     */
+    static void chamar(Context c, String titulo, String texto) {
+        RelogioService s = RelogioService.atual;
+        if (s != null && s.conectado()) {
+            s.enviar(Quadros.montar(0x00, Quadros.GRAVAR, new byte[] {1, 1}));
+            try {
+                Thread.sleep(3000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } finally {
+                s.enviar(Quadros.montar(0x00, Quadros.GRAVAR, new byte[] {0, 0}));
+            }
+        }
+        mandar(c, titulo, texto);
     }
 
     /** Marca o que tem hora certa todo dia. */
@@ -156,7 +175,7 @@ final class Avisos {
         if (fim == 0 || fim > System.currentTimeMillis() + 2000) return;
         int m = p.getInt("timer_min", 0);
         pararTimer(c);
-        mandar(c, "TIMER", "Acabou: " + m + (m == 1 ? " minuto." : " minutos."));
+        chamar(c, "TIMER", "Acabou: " + m + (m == 1 ? " minuto." : " minutos."));
     }
 
     // ---- botoes dos widgets ----

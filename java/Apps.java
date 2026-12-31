@@ -16,13 +16,13 @@ final class Apps {
         // Numeros conferidos no relogio com firmware NJ-L0P-2.0.3:
         // 2 chamada perdida, 3 SMS, 4 WeChat, 5 QQ, 6 Facebook, 7 Messenger, 8 X, 9 Instagram,
         // 10 Skype, 11 WhatsApp, 12 LINE, 13 e-mail, 14 Weibo, 15 Snapchat, 16 Gmail,
-        // 17 LinkedIn, 18 KakaoTalk, 19 a 31 balao generico (usado no Telegram).
+        // 17 LinkedIn, 18 KakaoTalk, 19 a 31 balao generico (aparece sem vibrar).
         TODOS.put("com.whatsapp", new Object[] {"WhatsApp", 11});
         TODOS.put("com.whatsapp.w4b", new Object[] {"WhatsApp Business", 11});
         TODOS.put("com.instagram.android", new Object[] {"Instagram", 9});
         TODOS.put("com.facebook.orca", new Object[] {"Messenger", 7});
         TODOS.put("com.facebook.katana", new Object[] {"Facebook", 6});
-        TODOS.put("org.telegram.messenger", new Object[] {"Telegram", 19});
+        TODOS.put("org.telegram.messenger", new Object[] {"Telegram", Quadros.AVISO});
         TODOS.put("com.google.android.gm", new Object[] {"Gmail", 16});
         TODOS.put("com.google.android.apps.messaging", new Object[] {"Mensagens do Google (SMS)", 3});
         TODOS.put("com.samsung.android.messaging", new Object[] {"Mensagens da Samsung (SMS)", 3});
@@ -42,8 +42,8 @@ final class Apps {
         TODOS.put("com.samsung.android.calendar", new Object[] {"Agenda da Samsung", 13, "agenda", "AGENDA"});
         TODOS.put("com.anthropic.claude", new Object[] {"Claude", 8, "nome", "CLAUDE"});
         TODOS.put("com.duolingo", new Object[] {"Duolingo", 12, "diario", "DUOLINGO"});
-        TODOS.put("com.google.android.apps.maps", new Object[] {"Maps", 19, "rota", "ROTA"});
-        TODOS.put("brisa", new Object[] {"Brisacliente", 19, "conta", "BRISANET"});
+        TODOS.put("com.google.android.apps.maps", new Object[] {"Maps", Quadros.AVISO, "rota", "ROTA"});
+        TODOS.put("brisa", new Object[] {"Brisacliente", Quadros.AVISO, "conta", "BRISANET"});
     }
 
     /** Opcoes que ja vem ligadas. */
@@ -90,6 +90,6 @@ final class Apps {
 
     static int tipo(String pacote) {
         Object[] a = TODOS.get(pacote);
-        return a == null ? 19 : (Integer) a[1];
+        return a == null ? Quadros.AVISO : (Integer) a[1];
     }
 }

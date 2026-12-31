@@ -99,7 +99,7 @@ final class Agenda {
         if (atrasado) texto += " (atrasado)";
         RelogioService s = RelogioService.atual;
         boolean noRelogio = s != null && s.conectado();
-        if (noRelogio) s.enviar(Quadros.notificacao(19, "LEMBRETE", texto));
+        if (noRelogio) s.enviar(Quadros.notificacao(Quadros.AVISO, "LEMBRETE", texto));
         // No celular fica sempre registrado. So faz barulho se o relogio estiver longe.
         NotificationManager n = c.getSystemService(NotificationManager.class);
         String canal = noRelogio ? "lembrete_mudo" : "lembrete";

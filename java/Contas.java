@@ -136,12 +136,26 @@ final class Contas {
         return m.matches() && Integer.parseInt(m.group(1)) == mes && Integer.parseInt(m.group(2)) == dia;
     }
 
-    /** Codigo mundial do tempo para o desenho do relogio. Os numeros do relogio ainda nao foram conferidos. */
+    /**
+     * Codigo mundial do tempo (WMO) para o desenho do relogio. Conferido no relogio: 0 nenhum, 1 claro, 2 parcialmente nublado,
+     * 3 nublado, 4 chuva, 5 trovoada, 6 chuva leve, 7 chuva moderada, 8 chuva com neve, 9 neve leve, 10 neve pesada,
+     * 11 tempestade de areia, 12 neblina.
+     */
     static int icone(int codigo) {
-        if (codigo <= 1) return 0; // sol
-        if (codigo <= 3) return 1; // nuvens
-        if (codigo <= 48) return 2; // neblina
-        return codigo >= 95 ? 4 : 3; // tempestade ou chuva
+        switch (codigo) {
+            case 0: case 1: return 1;
+            case 2: return 2;
+            case 3: return 3;
+            case 45: case 48: return 12;
+            case 51: case 53: case 55: case 61: case 80: return 6;
+            case 63: case 81: return 7;
+            case 65: case 82: return 4;
+            case 56: case 57: case 66: case 67: return 8;
+            case 71: case 73: case 77: case 85: return 9;
+            case 75: case 86: return 10;
+            case 95: case 96: case 99: return 5;
+            default: return 0;
+        }
     }
 
     /** Dias ate a proxima vez. Bit 0 e domingo. Sem dias marcados, vale o proximo horario que vier. */
