@@ -61,9 +61,9 @@ final class Clima {
         SharedPreferences p = Apps.prefs(c);
         try {
             JSONObject o = new JSONObject(baixar("https://api.open-meteo.com/v1/forecast?" + p.getString("posicao", "")
-                    + "&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=1&timezone=auto"));
+                    + "&current=temperature_2m,weather_code,cloud_cover_low,cloud_cover_mid&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=1&timezone=auto"));
             JSONObject a = o.getJSONObject("current"), d = o.getJSONObject("daily");
-            JSONObject r = new JSONObject().put("graus", Math.round(a.getDouble("temperature_2m"))).put("codigo", a.getInt("weather_code"))
+            JSONObject r = new JSONObject().put("graus", Math.round(a.getDouble("temperature_2m"))).put("codigo", Contas.ceu(a.getInt("weather_code"), Math.max(a.optInt("cloud_cover_low", 100), a.optInt("cloud_cover_mid", 100))))
                     .put("max", Math.round(d.getJSONArray("temperature_2m_max").getDouble(0))).put("min", Math.round(d.getJSONArray("temperature_2m_min").getDouble(0)))
                     .put("chuva", d.getJSONArray("precipitation_probability_max").optInt(0, 0)).put("dia", d.getJSONArray("time").getString(0));
             p.edit().putString("clima", r.toString()).putLong("clima_quando", System.currentTimeMillis()).commit();

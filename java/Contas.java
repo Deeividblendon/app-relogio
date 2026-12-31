@@ -136,6 +136,11 @@ final class Contas {
         return m.matches() && Integer.parseInt(m.group(1)) == mes && Integer.parseInt(m.group(2)) == dia;
     }
 
+    /** "Nublado" conta tambem a nuvem alta e fina, que deixa o sol passar. Sem nuvem baixa ou media que tampe o ceu, vira parcial. */
+    static int ceu(int codigo, int nuvens) {
+        return codigo == 3 && nuvens < 60 ? 2 : codigo;
+    }
+
     /**
      * Codigo mundial do tempo (WMO) para o desenho do relogio. Conferido no relogio: 0 nenhum, 1 claro, 2 parcialmente nublado,
      * 3 nublado, 4 chuva, 5 trovoada, 6 chuva leve, 7 chuva moderada, 8 chuva com neve, 9 neve leve, 10 neve pesada,

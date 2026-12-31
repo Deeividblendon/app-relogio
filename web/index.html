@@ -27,7 +27,7 @@
   #ligacao i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #5b5d69; }
   .conectado #ligacao i { background: var(--lilas); }
   main { max-width: 560px; margin: 0 auto; padding: 4px 20px calc(var(--nav) + 40px); }
-  nav { position: fixed; inset: auto 0 0; z-index: 2; display: grid; grid-template-columns: repeat(4, 1fr); height: var(--nav); background: #000; border-top: 1px solid var(--linha); }
+  nav { position: fixed; inset: auto 0 0; z-index: 2; display: grid; grid-template-columns: repeat(5, 1fr); height: var(--nav); background: #000; border-top: 1px solid var(--linha); }
   nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; background: none; color: var(--cinza); font: 500 12px/1 system-ui, sans-serif; }
   nav button[aria-current=page] { color: var(--lilas); }
   svg.i { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -47,6 +47,17 @@
   .trio { display: grid; grid-template-columns: repeat(3, 1fr); margin: 14px 0 0; text-align: center; }
   .trio dt { color: var(--cinza); font-size: 13px; }
   .trio dd { margin: 0; font-size: 18px; }
+  .atalhos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 28px 0 0; }
+  .atalhos button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 76px; padding: 8px 2px; border: 0; border-radius: 18px; background: var(--fundo); color: var(--claro); font: 500 13px/1 system-ui, sans-serif; }
+  .atalhos .i { color: var(--lilas); }
+  .atalhos button:active, .botao:active { background: #2a2b35; }
+  .botao.pri:active { background: #a3a5e0; }
+  #agora { margin: 0 0 14px; padding: 0 16px; border: 0; border-radius: 18px; background: var(--fundo); }
+  #agora span { flex: 1; }
+  #agora b { font-weight: 600; }
+  #agora small { color: var(--lilas); font-size: 14px; font-variant-numeric: tabular-nums; }
+  h3.topo { margin-top: 10px; }
+  .mais { width: 100%; margin-top: 14px; }
   .corpo { margin: 10px 0 0; }
   .corpo div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--linha); }
   .corpo dd { margin: 0; font-size: 20px; text-align: right; }
@@ -134,6 +145,8 @@
   <symbol id="i-pulso" viewBox="0 0 24 24"><path d="M8 13V5.500a1.700 1.700 0 0 1 3.400 0V11l5.600 1.400a2.500 2.500 0 0 1 1.900 2.900L18 20.500h-7.500L5.500 14a1.600 1.600 0 0 1 2.500-1Z"/></symbol>
   <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.500" r="7"/><path d="M12 10v3.500M9.500 3h5M12 3v3.500"/></symbol>
   <symbol id="i-texto" viewBox="0 0 24 24"><path d="M5 6h14M7 10.500h10M5 15h14M8 19.500h8"/></symbol>
+  <symbol id="i-ferramentas" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></symbol>
+  <symbol id="i-banco" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12" rx="3"/><circle cx="12" cy="12" r="2.5"/><path d="M6.8 12h.01M17.2 12h.01"/></symbol>
   <symbol id="i-seta" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
 </svg>
 
@@ -146,6 +159,7 @@
   <section id="t-hoje">
     <button id="conectar" class="botao pri largo">Procurar relógio</button>
     <div id="lista"></div>
+    <button id="agora" class="linha" hidden><svg class="i"><use id="agora-i" href="#i-timer"/></svg><span><b id="agora-nome"></b><small id="agora-texto"></small></span><svg class="i seta"><use href="#i-seta"/></svg></button>
     <svg id="dial" viewBox="0 0 320 344" role="img" aria-label="Passos de hoje e batimentos nas 24 horas">
       <path id="trilho" fill="none" stroke="#22232b" stroke-width="12"/>
       <path id="anel" fill="none" stroke="#bcbef5" stroke-width="12" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="100"/>
@@ -159,22 +173,42 @@
       <div><dd id="v-tempo" class="numero">--</dd><dt>em movimento</dt></div>
     </dl>
 
+    <div class="atalhos" role="group" aria-label="Atalhos">
+      <button id="lembrar-atalho"><svg class="i"><use href="#i-lembrete"/></svg>Lembrete</button>
+      <button id="at-timer"><svg class="i"><use href="#i-timer"/></svg>Timer</button>
+      <button id="at-foco"><svg class="i"><use href="#i-foco"/></svg>Foco</button>
+      <button id="at-qr"><svg class="i"><use href="#i-qr"/></svg>QR</button>
+      <button id="camera-atalho"><svg class="i"><use href="#i-camera"/></svg>Câmera</button>
+      <button id="at-roteiro"><svg class="i"><use href="#i-texto"/></svg>Roteiro</button>
+      <button id="at-audio"><svg class="i"><use href="#i-audio"/></svg>Áudio</button>
+      <button id="at-achar"><svg class="i"><use href="#i-achar"/></svg>Achar</button>
+    </div>
+
     <h2>Seu corpo hoje</h2>
     <dl class="corpo">
       <div><dt id="r-bpm">Batimentos</dt><dd id="v-bpm" class="numero">--</dd></div>
       <div><dt>Sono</dt><dd id="v-sono" class="numero">--</dd></div>
-      <div><dt>Oxigênio</dt><dd id="v-spo2" class="numero">--</dd></div>
-      <div><dt>Pressão</dt><dd id="v-pa" class="numero">--</dd></div>
+      <div><dt id="r-spo2">Oxigênio</dt><dd id="v-spo2" class="numero">--</dd></div>
+      <div><dt id="r-pa">Pressão</dt><dd id="v-pa" class="numero">--</dd></div>
     </dl>
     <p id="g-info" class="fraco">Os traços em volta dos passos mostram seus batimentos a cada meia hora.</p>
+    <button id="medir" class="botao largo" style="margin-top:14px">Medir batimentos agora</button>
     <p class="fraco">Valores de relógio são estimativas e não servem para diagnóstico.</p>
-    <div class="par"><button id="lembrar-atalho" class="botao pri">Novo lembrete</button><button id="camera-atalho" class="botao">Abrir câmera</button></div>
   </section>
 
   <section id="t-semana" hidden>
     <p id="resumo" class="fraco"></p>
     <svg id="semana" viewBox="0 0 360 210" role="img" aria-label="Passos dos últimos 7 dias"></svg>
     <ul id="dias"></ul>
+    <div id="b-ritmo" hidden>
+      <h2>Seu ritmo</h2>
+      <p id="ritmo-texto" class="fraco"></p>
+      <svg id="ritmo" viewBox="0 0 360 132" role="img" aria-label="Média de passos em cada hora do dia"></svg>
+    </div>
+    <div id="b-treinos" hidden>
+      <h2>Treinos</h2>
+      <ul id="treinos" class="itens"></ul>
+    </div>
     <h2>Dinheiro que entrou</h2>
     <p id="ent-resumo" class="fraco"></p>
     <ul id="ent-lista" class="itens"></ul>
@@ -189,17 +223,7 @@
       <div class="par"><button id="acesso" class="botao pri">Liberar leitura</button><button id="info" class="botao">Informações</button></div>
     </div>
     <p id="leve" class="aviso" hidden>Esta é a versão leve, que não lê as notificações do celular.</p>
-    <label id="l-ligacoes" class="app"><span>Ligações<small>Quem liga e chamada perdida. Dá para recusar pelo relógio.</small></span><input type="checkbox" id="ligacoes"></label>
-    <label id="l-juntar" class="app"><span>Juntar mensagens<small>A primeira vibra na hora. As seguintes da mesma conversa chegam juntas.</small></span><input type="checkbox" id="juntar"></label>
-    <label class="app"><span>Contato novo<small>Número que não está salvo chega como NOVO CONTATO</small></span><input type="checkbox" id="contatonovo"></label>
-    <label class="app"><span>Mensagem esquecida<small>Lembra, uma vez, de quem espera você. Vale para contatos novos e para quem fura o horário silencioso.</small></span><input type="checkbox" id="esquecida"></label>
-    <label class="app"><span>Lembrar depois de</span><select id="esquecida-min"><option value="15">15 min</option><option value="30" selected>30 min</option><option value="60">1h</option><option value="120">2h</option></select></label>
-    <label id="l-grupos" class="app"><span>Silenciar grupos</span><input type="checkbox" id="semgrupos"></label>
-    <label class="app"><span>Faturas e boletos<small>Bancos e Brisacliente, quando avisarem do vencimento</small></span><input type="checkbox" id="faturas"></label>
-    <label class="app"><span>Bateria do celular<small>Fraca, ou cheia no carregador</small></span><input type="checkbox" id="bateria-cel"></label>
-    <label class="app"><span>Todos os avisos dos bancos<small>Compras, cartão e o resto, além do dinheiro que entra</small></span><input type="checkbox" id="bancotudo"></label>
-    <label id="l-valor" class="app"><span>Esconder o valor do Pix</span><input type="checkbox" id="semvalor"></label>
-    <details id="s-silencio">
+    <details name="a" id="s-silencio">
       <summary><svg class="i"><use href="#i-lua"/></svg><span>Horário silencioso<small id="r-silencio">Desligado</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
       <div class="dentro">
         <label class="app"><span>Dormir<small>Todos os dias</small></span><input type="checkbox" id="dormir"></label>
@@ -214,16 +238,38 @@
         <p class="fraco">O que chegar no silêncio fica só no celular.</p>
       </div>
     </details>
+    <details name="a" id="s-conversas">
+      <summary><svg class="i"><use href="#i-avisos"/></svg><span>Ligações e mensagens<small id="r-conversas"></small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
+      <div class="dentro">
+    <label id="l-ligacoes" class="app"><span>Ligações<small>Quem liga e chamada perdida. Dá para atender e recusar pelo relógio.</small></span><input type="checkbox" id="ligacoes"></label>
+    <label id="l-juntar" class="app"><span>Juntar mensagens<small>A primeira vibra na hora. As seguintes da mesma conversa chegam juntas.</small></span><input type="checkbox" id="juntar"></label>
+    <label class="app"><span>Contato novo<small>Número que não está salvo chega como NOVO CONTATO</small></span><input type="checkbox" id="contatonovo"></label>
+    <label class="app"><span>Mensagem esquecida<small>Lembra, uma vez, de quem espera você. Vale para contatos novos e para quem fura o horário silencioso.</small></span><input type="checkbox" id="esquecida"></label>
+    <label class="app"><span>Lembrar depois de</span><select id="esquecida-min"><option value="15">15 min</option><option value="30" selected>30 min</option><option value="60">1h</option><option value="120">2h</option></select></label>
+    <label id="l-grupos" class="app"><span>Silenciar grupos</span><input type="checkbox" id="semgrupos"></label>
+      </div>
+    </details>
+    <details name="a" id="s-bancos">
+      <summary><svg class="i"><use href="#i-banco"/></svg><span>Bancos e contas<small id="r-bancos"></small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
+      <div class="dentro">
+    <label class="app"><span>Todos os avisos<small>Compras, cartão e o resto, além do dinheiro que entra</small></span><input type="checkbox" id="bancotudo"></label>
+    <label class="app"><span>Faturas e boletos<small>Bancos e Brisacliente, quando avisarem do vencimento</small></span><input type="checkbox" id="faturas"></label>
+    <label id="l-valor" class="app"><span>Esconder o valor do Pix</span><input type="checkbox" id="semvalor"></label>
+      </div>
+    </details>
+    <label id="l-bateria" class="app"><span>Bateria do celular<small>Fraca, ou cheia no carregador</small></span><input type="checkbox" id="bateria-cel"></label>
+    <button id="testar" class="botao mais">Enviar um teste ao relógio</button>
     <div id="apps"></div>
     <h2>Outros apps</h2>
-    <p class="fraco">Todos os apps do celular. Ligue só os que valem uma vibração.</p>
-    <label class="campo">Procurar<input type="text" id="busca" placeholder="Nome do app" autocomplete="off"></label>
+    <p class="fraco">Aqui ficam os que você ligou. Para ligar outro, procure pelo nome.</p>
+    <label id="l-busca" class="campo">Procurar<input type="text" id="busca" placeholder="Nome do app" autocomplete="off"></label>
     <div id="outros"></div>
-    <div class="par"><button id="testar" class="botao">Enviar um teste</button></div>
+    <button id="outros-todos" class="botao mais">Mostrar todos os apps</button>
   </section>
 
-  <section id="t-relogio" hidden>
-    <details name="r">
+  <section id="t-ferramentas" hidden>
+    <h3 class="topo">Gravar</h3>
+    <details name="r" id="s-camera">
       <summary><svg class="i"><use href="#i-camera"/></svg><span>Câmera<small>Foto e vídeo pelo botão do relógio</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
       <div class="dentro">
         <p class="fraco">Apoie o celular e dispare do pulso. No modo vídeo, o mesmo botão começa e para. Vai tudo para a Galeria.</p>
@@ -246,7 +292,8 @@
         <button id="audio" class="botao pri largo">Abrir gravador</button>
       </div>
     </details>
-    <details name="r">
+    <h3>No pulso</h3>
+    <details name="r" id="s-qr">
       <summary><svg class="i"><use href="#i-qr"/></svg><span>QR no pulso<small>Seu Pix ou o link do Instagram</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
       <div class="dentro">
         <p class="fraco">Para o Pix, gere no app do banco um QR sem valor e cole aqui o código "copia e cola".</p>
@@ -269,8 +316,6 @@
       </div>
     </details>
     <button id="achar" class="linha"><svg class="i"><use href="#i-achar"/></svg><span>Achar o relógio<small id="r-achar">Faz ele vibrar</small></span></button>
-    <label class="app"><span>Achar o celular pelo relógio<small>Gasta mais bateria do celular: ele fica ouvindo o relógio o dia todo</small></span><input type="checkbox" id="acharcelular"></label>
-
     <h3>Rotina</h3>
     <details name="r" id="s-lembretes">
       <summary><svg class="i"><use href="#i-lembrete"/></svg><span>Lembrete rápido<small id="r-rapido">Escreva e receba no pulso</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
@@ -348,11 +393,13 @@
           <p class="fraco">Toque em Liberar, escolha Pulso na lista e ative. O tempo de uso não sai do celular.</p>
           <button id="uso" class="botao pri largo">Liberar</button>
         </div>
+        <label class="campo" id="l-busca-limite">Procurar outro app<input type="text" id="busca-limite" placeholder="Nome do app" autocomplete="off"></label>
         <div id="limites"></div>
+        <p id="limites-nota" class="fraco">Aqui ficam os apps com limite e os mais usados hoje. Para os outros, use a busca.</p>
         <p class="fraco">O relógio vibra no limite e de novo a cada 15 minutos.</p>
       </div>
     </details>
-    <details name="r">
+    <details name="r" id="s-agua">
       <summary><svg class="i"><use href="#i-gota"/></svg><span>Água e movimento<small id="r-lembretes">Lembretes de tempos em tempos</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
       <div class="dentro">
         <label class="app"><span>Beber água</span><input type="checkbox" id="agua-on"></label>
@@ -363,8 +410,16 @@
         <button id="salvar-lembretes" class="botao pri largo">Salvar lembretes</button>
       </div>
     </details>
-    <h3>Ajustes</h3>
-    <details name="r">
+  </section>
+  <section id="t-ajustes" hidden>
+    <details name="r" id="s-guia">
+      <summary><svg class="i"><use href="#i-texto"/></svg><span>Tudo que o Pulso faz<small>Toque em uma função para abrir</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
+      <div class="dentro">
+        <label class="campo">Procurar função<input type="text" id="busca-guia" placeholder="alarme, Pix, sono" autocomplete="off"></label>
+        <div id="guia"></div>
+      </div>
+    </details>
+    <details name="r" id="s-meta">
       <summary><svg class="i"><use href="#i-meta"/></svg><span>Meta e perfil<small id="r-meta">8.000 passos por dia</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
       <div class="dentro">
         <label class="app"><span>Meta de passos</span><input type="number" id="meta" min="1000" max="50000" step="500" value="8000"></label>
@@ -377,7 +432,7 @@
         <button id="salvar-perfil" class="botao pri largo">Salvar perfil</button>
       </div>
     </details>
-    <details name="r">
+    <details name="r" id="s-bpm">
       <summary><svg class="i"><use href="#i-coracao"/></svg><span>Batimentos automáticos<small>Mede sozinho durante o dia</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
       <div class="dentro">
         <p class="fraco">Preenche os traços em volta dos passos. Gasta mais bateria do relógio.</p>
@@ -391,6 +446,7 @@
         <div class="par"><button id="gesto-ligar" class="botao">Ligar</button><button id="gesto-desligar" class="botao">Desligar</button></div>
       </div>
     </details>
+    <label id="l-acharcelular" class="app"><span>Achar o celular pelo relógio<small>Gasta mais bateria do celular: ele fica ouvindo o relógio o dia todo</small></span><input type="checkbox" id="acharcelular"></label>
     <details name="r" id="s-backup">
       <summary><svg class="i"><use href="#i-guardar"/></svg><span>Backup<small id="r-backup">Histórico, entradas e ajustes</small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
       <div class="dentro">
@@ -398,7 +454,7 @@
         <div class="par"><button id="backup" class="botao pri">Salvar backup</button><button id="restaurar" class="botao">Restaurar</button></div>
       </div>
     </details>
-    <details name="r">
+    <details name="r" id="s-suporte">
       <summary><svg class="i"><use href="#i-ajuste"/></svg><span>Conexão e suporte<small id="versao"></small></span><svg class="i seta"><use href="#i-seta"/></svg></summary>
       <div class="dentro">
         <button id="atualizar" class="botao largo">Ler o relógio agora</button>
@@ -417,18 +473,20 @@
 <nav aria-label="Principal">
   <button data-tela="hoje" aria-current="page"><svg class="i"><use href="#i-hoje"/></svg>Hoje</button>
   <button data-tela="semana"><svg class="i"><use href="#i-semana"/></svg>Semana</button>
+  <button data-tela="ferramentas"><svg class="i"><use href="#i-ferramentas"/></svg>Ferramentas</button>
   <button data-tela="avisos"><svg class="i"><use href="#i-avisos"/></svg>Avisos</button>
-  <button data-tela="relogio"><svg class="i"><use href="#i-relogio"/></svg>Relógio</button>
+  <button data-tela="ajustes"><svg class="i"><use href="#i-ajuste"/></svg>Ajustes</button>
 </nav>
 <script>
-const NOMES = { 0x3e: 'FIRMWARE', 0x43: 'HORA', 0x48: 'BATERIA', 0x41: 'PERFIL', 0x49: 'META', 0x4b: 'HISTORICO', 0x4f: 'SONO', 0x56: 'LEMBRETE LEVANTAR', 0x57: 'LEMBRETE AGUA', 0x64: 'BOTAO', 0x6c: 'QR', 0x6d: 'QR', 0x6f: 'LIGACAO', 0x65: 'MUSICA', 0x51: 'PASSOS', 0x53: 'CLIMA', 0x54: 'ACENDER TELA', 0x6a: 'ACHAR CELULAR', 0x5a: 'ALARMES', 0x00: 'ACHAR RELOGIO', 0x5c: 'BATIMENTO MEDIDO', 0x5d: 'PRESSAO MEDIDA', 0x5e: 'OXIGENIO MEDIDO', 0x62: 'MEDICAO AUTOMATICA', 0x5f: 'BATIMENTOS DO DIA', 0x60: 'OXIGENIO DO DIA', 0x69: 'RESUMO DO DIA', 0x6b: 'PRESSAO DO DIA' };
+const NOMES = { 0x3e: 'FIRMWARE', 0x43: 'HORA', 0x48: 'BATERIA', 0x41: 'PERFIL', 0x49: 'META', 0x4b: 'HISTORICO', 0x4a: 'PASSOS POR HORA', 0x50: 'TREINO', 0x60: 'OXIGENIO DO DIA', 0x6b: 'PRESSAO DO DIA', 0x1d: 'MEDIR', 0x4f: 'SONO', 0x56: 'LEMBRETE LEVANTAR', 0x57: 'LEMBRETE AGUA', 0x64: 'BOTAO', 0x6c: 'QR', 0x6d: 'QR', 0x6f: 'LIGACAO', 0x65: 'MUSICA', 0x51: 'PASSOS', 0x53: 'CLIMA', 0x54: 'ACENDER TELA', 0x6a: 'ACHAR CELULAR', 0x5a: 'ALARMES', 0x00: 'ACHAR RELOGIO', 0x5c: 'BATIMENTO MEDIDO', 0x5d: 'PRESSAO MEDIDA', 0x5e: 'OXIGENIO MEDIDO', 0x62: 'MEDICAO AUTOMATICA', 0x5f: 'BATIMENTOS DO DIA', 0x60: 'OXIGENIO DO DIA', 0x69: 'RESUMO DO DIA', 0x6b: 'PRESSAO DO DIA' };
 const LEITURAS = [[0x48, 0], [0x51, 0], [0x69, 0], [0x5f, 0]];
 // Sono e historico mudam pouco: so uma vez por conexao. No sono, o numero e o dia da semana.
-const LEITURAS_RARAS = [[0x4b, 0], ...[0, 1, 2, 3, 4, 5, 6].map(d => [0x4f, d])];
+const LEITURAS_RARAS = [[0x4a, 0], [0x60, 0], [0x6b, 0], [0x50, 0], [0x4b, 0], ...[0, 1, 2, 3, 4, 5, 6].map(d => [0x4f, d])];
 const $ = id => document.getElementById(id);
 const hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join(' ');
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const u32 = (d, i) => (d[i] | d[i + 1] << 8 | d[i + 2] << 16 | d[i + 3] << 24) >>> 0;
+const u16 = (d, i) => d[i] | d[i + 1] << 8;
 const num = (n, casas = 0) => n.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
 let linhas = [], escrita = false, resto = [], ocupado = false, ultima = '', raras = false, bpmVivo = null;
 
@@ -526,6 +584,7 @@ function desenharSemana() {
     $('dias').append(li);
   }
   $('r-meta').textContent = num(meta) + ' passos por dia';
+  desenharRitmo();
 }
 
 // O contorno do relogio: 0h no topo, 12h embaixo. A borda enche com os passos e cada traco e meia hora.
@@ -581,6 +640,10 @@ function tratar(cmd, d) {
   if (cmd === 0x5c && d[0]) { bpmVivo = { y: d[0], quando: new Date() }; mostrarBpm(d[0], bpmVivo.quando); }
   if ((cmd === 0x6c || cmd === 0x6d) && d.length === 1) status(cmd === 0x6d ? 'QR enviado. No relógio, abra Código de recibo.' : 'QR enviado. No relógio, abra Meu cartão.');
   if (cmd === 0x4b) dias7(d);
+  if (cmd === 0x4a && d.length >= 96) porHora(chave(new Date()), Array.from({ length: 24 }, (_, h) => u16(d, h * 4)));
+  if (cmd === 0x50 && d.length >= 28) treino(d);
+  if (cmd === 0x60 && d.length >= 48) faixa('spo2', 'Oxigênio', d.slice(0, 48).filter(y => y >= 70 && y <= 100), '%');
+  if (cmd === 0x6b && d.length >= 96) faixa('pa', 'Pressão', d.slice(0, 96).filter((y, i) => i % 2 && y >= 60 && y <= 240), '');
   if (cmd === 0x5f && d.length >= 48) desenhar(d.slice(-48));
 }
 // Sono: tres ou quatro totais em minutos (o primeiro e acordado), inicio e fim, com 4 bytes cada. Depois, o detalhe por fase.
@@ -615,7 +678,50 @@ function dias7(d) {
   if (d.length < 20) return;
   const dia = chaveRelogio(u32(d, 0)), passos = u32(d, 4);
   const idade = (Date.now() - Date.parse(dia + 'T12:00')) / 86400000;
-  if (idade > 0.5 && idade < 9 && passos > 0 && passos < 100000) guardar(dia, { passos });
+  if (!(idade > 0.5 && idade < 9 && passos > 0 && passos < 100000)) return;
+  guardar(dia, { passos });
+  if (d.length >= 68) porHora(dia, Array.from({ length: 24 }, (_, h) => u16(d, 20 + h * 2)));
+}
+// Passos de cada hora. So vale se a soma parecer com um dia de verdade.
+function porHora(dia, v) {
+  const t = v.reduce((a, b) => a + b, 0);
+  if (t > 0 && t < 100000) guardar(dia, { porHora: v });
+}
+// Menor e maior valor do dia, ao lado do nome.
+function faixa(id, nome, v, un) {
+  if (v.length > 1) $('r-' + id).textContent = nome + ' (hoje de ' + Math.min(...v) + ' a ' + Math.max(...v) + un + ')';
+}
+// Treino: tipo, batimento, inicio, segundos, passos, calorias e distancia. O quadro inteiro fica guardado para conferir.
+function treino(d) {
+  const quando = u32(d, 8), dia = chaveRelogio(quando), idade = (Date.now() - Date.parse(dia + 'T12:00')) / 86400000;
+  if (quando < 1.6e9 || idade > 60 || idade < -1) return;
+  const l = ((historico[dia] || {}).treinos || []).filter(t => t.quando !== quando);
+  l.push({ quando, tipo: d[0], bpm: d[1], seg: u32(d, 12), passos: u32(d, 16), kcal: u32(d, 20) / 10, dist: u32(d, 24), bruto: hex(d) });
+  guardar(dia, { treinos: l });
+}
+function desenharRitmo() {
+  const v = [];
+  for (let i = 0; i < 14; i++) { const d = new Date(); d.setHours(12); d.setDate(d.getDate() - i); const x = (historico[chave(d)] || {}).porHora; if (x && i) v.push(x); }
+  $('b-ritmo').hidden = !v.length;
+  if (v.length) {
+    const m = Array.from({ length: 24 }, (_, h) => v.reduce((a, x) => a + x[h], 0) / v.length), max = Math.max(...m), top = m.indexOf(max);
+    $('ritmo-texto').textContent = 'Você anda mais entre ' + top + 'h e ' + (top + 1) + 'h: ' + num(max) + ' passos, ' + (v.length === 1 ? 'em 1 dia.' : 'na média de ' + v.length + ' dias.');
+    let s = '';
+    m.forEach((y, h) => { const a = Math.max(3, y / max * 100); s += `<rect x="${h * 15 + 2}" y="${106 - a}" width="11" height="${a}" rx="4" fill="${h === top ? '#bcbef5' : '#6d6fa8'}"/>`; });
+    for (const h of [0, 6, 12, 18]) s += `<text x="${h * 15 + 2}" y="127" fill="#a2a4b3" font-size="13">${h}h</text>`;
+    $('ritmo').innerHTML = s;
+  }
+  const t = Object.values(historico).flatMap(x => x.treinos || []).sort((a, b) => b.quando - a.quando).slice(0, 10);
+  $('b-treinos').hidden = !t.length;
+  $('treinos').textContent = '';
+  for (const x of t) {
+    const li = document.createElement('li'), q = new Date(x.quando * 1000), min = Math.round(x.seg / 60);
+    const quando = q.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) + ', ' + q.toISOString().slice(11, 16);
+    const e = document.createElement('span'), p = document.createElement('small');
+    e.textContent = quando;
+    p.textContent = [min > 0 && min < 1440 ? min + ' min' : '', x.passos > 0 && x.passos < 100000 ? num(x.passos) + ' passos' : '', x.kcal > 0 && x.kcal < 10000 ? num(x.kcal) + ' kcal' : '', x.bpm >= 30 && x.bpm <= 220 ? x.bpm + ' bpm' : ''].filter(Boolean).join(', ');
+    e.append(p); li.append(e); $('treinos').append(li);
+  }
 }
 function desenhar(p) {
   const v = p.map((y, i) => ({ i, y })).filter(o => o.y >= 30 && o.y <= 220);
@@ -628,7 +734,7 @@ function desenhar(p) {
   desenharHoras();
   const ys = v.map(o => o.y);
   $('g-info').textContent = v.length ? `Cada traço em volta dos passos é meia hora de batimentos. Hoje foram de ${Math.min(...ys)} a ${Math.max(...ys)}.`
-    : 'Sem batimentos gravados hoje. Ligue "Batimentos automáticos" na aba Relógio.';
+    : 'Sem batimentos gravados hoje. Ligue "Batimentos automáticos" em Ajustes.';
 }
 
 async function lerTudo() {
@@ -668,24 +774,26 @@ const HORAS = ['dormir_ini', 'dormir_fim', 'trabalho_ini', 'trabalho_fim'];
 let apps = [], icones = {};
 // O relogio nao aceita icone novo: cada app usa um dos que ja existem nele.
 const NO_RELOGIO = { 'br.com.intermedium': 'olho vermelho', 'br.com.bb.android': 'fantasma amarelo', 'com.nu.production': 'pinguim', 'com.picpay': 'balões verdes', 'com.votorantim.bvpd': '"in" azul', 'br.gov.caixa.tem': '"S" azul', 'com.taxis99': '"TALK" amarelo', 'com.google.android.calendar': 'envelope azul', 'com.samsung.android.calendar': 'envelope azul', 'com.anthropic.claude': 'X branco', 'com.duolingo': 'balão verde', 'com.google.android.apps.maps': 'balão comum' };
-const GRUPOS = [['Mensagens', '', a => !a.regra], ['Dinheiro recebido', 'Avisa quando entra dinheiro. Para receber o resto, ligue "Todos os avisos dos bancos".', a => a.regra === 'banco'], ['Dia a dia', 'A 99 avisa a cada etapa, o Duolingo uma vez por dia e o Maps a cada curva.', a => a.regra && a.regra !== 'banco']];
-let outros = [];
+const GRUPOS = [['Mensagens', '', a => !a.regra], ['Dinheiro recebido', 'Avisa quando entra dinheiro. Para receber o resto, ligue "Todos os avisos" em Bancos e contas.', a => a.regra === 'banco'], ['Dia a dia', 'A 99 avisa a cada etapa, o Duolingo uma vez por dia e o Maps a cada curva.', a => a.regra && a.regra !== 'banco']];
+let outros = [], verTodos = false;
+$('outros-todos').onclick = () => { verTodos = true; mostrarOutros(); };
 // O icone so e buscado quando a linha aparece na tela.
 const olho = new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) { const k = e.target.dataset.pacote; e.target.src = icones[k] = icones[k] || Android.icone(k); olho.unobserve(e.target); } }, { rootMargin: '300px' });
 const simples = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function mostrarOutros() {
   const q = simples($('busca').value.trim());
   $('outros').textContent = '';
+  $('outros-todos').hidden = !!q || verTodos;
   // Os ligados vem primeiro.
   for (const a of [...outros].sort((x, y) => y.ligado - x.ligado)) {
-    if (q && !simples(a.nome).includes(q)) continue;
+    if (q ? !simples(a.nome).includes(q) : !verTodos && !a.ligado) continue;
     const l = novo('label', '', 'app'), c = novo('input'), im = novo('img');
     im.alt = ''; im.dataset.pacote = a.pacote; olho.observe(im);
     c.type = 'checkbox'; c.checked = a.ligado;
     c.onchange = () => { a.ligado = c.checked; Android.ligarApp(a.pacote, c.checked); };
     l.append(im, novo('span', a.nome), c); $('outros').append(l);
   }
-  if (!$('outros').children.length) $('outros').append(novo('p', 'Nenhum app com esse nome.', 'fraco'));
+  if (!$('outros').children.length) $('outros').append(novo('p', q ? 'Nenhum app com esse nome.' : 'Nenhum ligado ainda.', 'fraco'));
 }
 $('busca').oninput = mostrarOutros;
 function mostrarApps() {
@@ -740,23 +848,33 @@ function mostrarAlarmes() {
   const n = l.length + ($('alarmecelular').checked && t ? 1 : 0);
   $('r-alarmes').textContent = n ? n + (n === 1 ? ' ligado' : ' ligados') : 'Vibram no pulso, mesmo sem o celular';
 }
+let comLimite = [];
 function mostrarLimites() {
   const s = JSON.parse(Android.limites());
   $('sem-uso').hidden = s.acesso;
+  $('l-busca-limite').hidden = $('limites-nota').hidden = !s.acesso;
+  // Primeiro os que tem limite, depois os mais usados hoje.
+  comLimite = s.acesso ? s.apps.sort((x, y) => !!y.limite - !!x.limite || y.uso - x.uso || x.nome.localeCompare(y.nome)) : [];
+  desenharLimites();
+}
+function desenharLimites() {
+  const q = simples($('busca-limite').value.trim());
   $('limites').textContent = '';
-  for (const a of s.acesso ? s.apps : []) {
+  for (const a of q ? comLimite.filter(a => simples(a.nome).includes(q)) : comLimite.filter((a, i) => a.limite || i < 10)) {
     const l = novo('label', '', 'app'), im = novo('img'), t = novo('span', a.nome), c = novo('select');
-    im.alt = ''; im.src = icones[a.pacote] = icones[a.pacote] || Android.icone(a.pacote);
+    im.alt = ''; im.dataset.pacote = a.pacote; olho.observe(im);
     t.append(novo('small', (a.uso < 60 ? a.uso + ' min' : horas(a.uso)) + ' hoje'));
     for (const m of [0, 15, 30, 45, 60, 90, 120, 180]) { const o = novo('option', !m ? 'Sem limite' : m < 60 ? m + ' min' : horas(m).replace('h00', 'h')); o.value = m; c.append(o); }
     c.value = a.limite;
-    c.onchange = () => { Android.definirLimite(a.pacote, Number(c.value)); status(Number(c.value) ? 'Limite de ' + a.nome + ' salvo.' : a.nome + ' sem limite.'); resumoLimites(); };
+    c.onchange = () => { a.limite = Number(c.value); Android.definirLimite(a.pacote, a.limite); status(a.limite ? 'Limite de ' + a.nome + ' salvo.' : a.nome + ' sem limite.'); resumoLimites(); };
     l.append(im, t, c); $('limites').append(l);
   }
+  if (q && !$('limites').children.length) $('limites').append(novo('p', 'Nenhum app com esse nome.', 'fraco'));
   resumoLimites();
 }
+$('busca-limite').oninput = desenharLimites;
 function resumoLimites() {
-  const n = [...document.querySelectorAll('#limites select')].filter(c => Number(c.value)).length;
+  const n = comLimite.filter(a => a.limite).length;
   $('r-limites').textContent = n ? n + (n === 1 ? ' app com limite' : ' apps com limite') : 'Vibra quando você passar do tempo';
 }
 SEMANA.forEach((n, i) => {
@@ -783,7 +901,61 @@ $('al-criar').onclick = () => {
 };
 $('uso').onclick = () => Android.abrirUso();
 $('contato').onclick = () => Android.escolherContato();
-const irLembrete = $('lembrar-atalho').onclick = () => { abrir('relogio'); $('s-lembretes').open = true; $('s-lembretes').scrollIntoView({ block: 'center' }); $('lem-texto').focus(); };
+// Abre a aba certa, com a funcao ja aberta.
+function ir(id) {
+  const e = $(id), aba = e.closest('section');
+  abrir(aba.id.slice(2));
+  if (e.tagName === 'DETAILS') e.open = true;
+  scrollTo(0, Math.max(0, e.getBoundingClientRect().top + scrollY - 100));
+}
+const irLembrete = $('lembrar-atalho').onclick = () => { ir('s-lembretes'); $('lem-texto').focus(); };
+for (const [botao, alvo] of [['at-timer', 's-timer'], ['at-foco', 's-foco'], ['at-qr', 's-qr'], ['at-roteiro', 's-roteiro']]) $(botao).onclick = () => ir(alvo);
+$('at-audio').onclick = () => $('audio').click();
+$('at-achar').onclick = () => $('achar').click();
+// O timer e o foco que estao rodando aparecem no topo de Hoje.
+const rodando = {};
+function mostrarAgora(qual, texto) {
+  rodando[qual] = texto;
+  const q = rodando.timer ? 'timer' : rodando.foco ? 'foco' : '';
+  $('agora').hidden = !q;
+  if (!q) return;
+  $('agora-nome').textContent = q === 'timer' ? 'Timer' : 'Foco';
+  $('agora-texto').textContent = rodando[q];
+  $('agora-i').setAttribute('href', '#i-' + q);
+  $('agora').onclick = () => ir('s-' + q);
+}
+const GUIA = [
+  ['Seu dia', [['Passos, distância e calorias', 'Em Hoje, no topo', 'dial'], ['Batimentos do dia', 'Os traços em volta dos passos', 'dial'], ['Medir batimentos agora', 'Em Hoje', 'medir'], ['Sono, oxigênio e pressão', 'Em Hoje, em Seu corpo hoje', 'v-sono'], ['Semana e meta de passos', 'Gráfico e lista dos dias', 'semana'], ['Seu ritmo', 'As horas em que você mais anda', 'dias'], ['Treinos', 'O que você grava em Desportos no relógio', 'dias'], ['Dinheiro que entrou', 'Somado pelos avisos dos bancos', 'ent-resumo']]],
+  ['Gravar', [['Câmera', 'Foto e vídeo pelo botão do relógio', 's-camera'], ['Teleprompter', 'Grave lendo o roteiro', 's-roteiro'], ['Gravar áudio', 'Comece e pare pelo pulso', 's-audio']]],
+  ['No pulso', [['QR do Pix ou do Instagram', 'Fica guardado no relógio', 's-qr'], ['Música', 'Pausar e trocar pelo relógio', 's-musica'], ['Achar o relógio', 'Faz ele vibrar', 'achar'], ['Achar o celular', 'O relógio faz o celular tocar', 'l-acharcelular']]],
+  ['Rotina', [['Lembrete rápido', 'Uma vez ou em dias da semana', 's-lembretes'], ['Timer', 'Vibra quando acabar', 's-timer'], ['Foco', 'Blocos de trabalho com pausa', 's-foco'], ['Alarmes', 'Vibram mesmo sem o celular', 's-alarmes'], ['Bom dia, clima e aniversários', 'Todo dia de manhã', 's-dia'], ['Resumo da noite', 'Como foi o dia', 's-dia'], ['Limite de tela', 'Para qualquer app do celular', 's-limites'], ['Água e movimento', 'De tempos em tempos', 's-agua']]],
+  ['Avisos', [['Escolher quais apps vibram', 'Qualquer app do celular', 'l-busca'], ['Ligações', 'Ver quem liga, atender e recusar', 's-conversas'], ['Juntar mensagens', 'Uma vibração por conversa', 's-conversas'], ['Contato novo', 'Número que não está salvo', 's-conversas'], ['Mensagem esquecida', 'Lembra de quem espera você', 's-conversas'], ['Silenciar grupos', 'Fica só no celular', 's-conversas'], ['Bancos, Pix, faturas e boletos', 'O que avisar e esconder o valor', 's-bancos'], ['Horário silencioso', 'Dormir, trabalho e quem fura', 's-silencio'], ['Bateria do celular', 'Fraca ou cheia', 'l-bateria']]],
+  ['Ajustes', [['Meta e perfil', 'Passos, altura e peso', 's-meta'], ['Batimentos automáticos', 'Medir sozinho durante o dia', 's-bpm'], ['Acender ao levantar o pulso', 'Ligar ou desligar', 's-gesto'], ['Backup', 'Salvar e restaurar', 's-backup'], ['Conexão, testes e registro', 'Quando algo não funcionar', 's-suporte']]]
+];
+function mostrarGuia() {
+  const q = simples($('busca-guia').value.trim());
+  $('guia').textContent = '';
+  for (const [titulo, itens] of GUIA) {
+    const l = itens.filter(([n, o, id]) => !$(id).hidden && simples(titulo + ' ' + n + ' ' + o).includes(q));
+    if (!l.length) continue;
+    $('guia').append(novo('h3', titulo));
+    for (const [nome, onde, id] of l) {
+      const b = novo('button', '', 'linha'), t = novo('span', nome);
+      b.type = 'button'; t.append(novo('small', onde)); b.append(t); b.onclick = () => ir(id); $('guia').append(b);
+    }
+  }
+  if (!$('guia').children.length) $('guia').append(novo('p', 'Nenhuma função com esse nome.', 'fraco'));
+}
+$('busca-guia').oninput = mostrarGuia;
+$('s-guia').addEventListener('toggle', () => { if ($('s-guia').open) mostrarGuia(); });
+// O resumo de cada grupo de avisos diz quantos estao ligados.
+function resumirGrupos() {
+  for (const g of ['conversas', 'bancos']) {
+    const c = [...document.querySelectorAll('#s-' + g + ' input[type=checkbox]')], n = c.filter(x => x.checked).length;
+    $('r-' + g).textContent = !n ? 'Tudo desligado' : n + ' de ' + c.length + (n === 1 ? ' ligado' : ' ligados');
+  }
+}
+for (const g of ['s-conversas', 's-bancos']) $(g).addEventListener('change', resumirGrupos);
 let achando = 0;
 $('achar').onclick = () => {
   if (!achando && !pronto()) return;
@@ -813,12 +985,13 @@ function mostrarFoco() {
   clearTimeout(relogioFoco);
   const falta = foco ? foco.fim - Date.now() : 0, roda = foco && foco.fim > 0;
   $('foco-parado').hidden = !!roda; $('foco-rodando').hidden = !roda;
-  if (!roda) { $('r-foco').textContent = 'Blocos de trabalho com pausa'; return; }
+  if (!roda) { $('r-foco').textContent = 'Blocos de trabalho com pausa'; mostrarAgora('foco', ''); return; }
   if (falta <= -3000) { foco = JSON.parse(Android.situacao()).foco; relogioFoco = setTimeout(mostrarFoco, 1000); return; }
   const t = Math.max(0, Math.ceil(falta / 1000)), texto = dois(Math.floor(t / 60)) + ':' + dois(t % 60), etapa = foco.trabalho ? 'Trabalho' : 'Pausa';
   $('foco-tempo').textContent = texto;
   $('foco-etapa').textContent = etapa + ', bloco ' + foco.ciclo + ' de ' + foco.ciclos + '. O relógio vibra na troca.';
   $('r-foco').textContent = etapa + ', faltam ' + texto;
+  mostrarAgora('foco', etapa + ', faltam ' + texto);
   relogioFoco = setTimeout(mostrarFoco, 1000);
 }
 $('foco-comecar').onclick = () => {
@@ -834,6 +1007,7 @@ function mostrarTimer() {
   const texto = dois(Math.floor(t / 60)) + ':' + dois(t % 60);
   $('r-timer').textContent = roda ? 'Faltam ' + texto : 'Vibra quando acabar';
   $('timer-tempo').textContent = texto;
+  mostrarAgora('timer', roda ? 'Faltam ' + texto : '');
   if (roda) relogioTimer = setTimeout(mostrarTimer, 500);
 }
 function contar(m) {
@@ -870,9 +1044,9 @@ $('icones-clima').onclick = async () => {
   if (!pronto()) return;
   $('icones-clima').disabled = true;
   for (let n = 0; n <= 12 && escrita; n++) { status('Desenho ' + n + ': veja o clima no relógio.'); await enviar(montar(0x53, 2, [n, n])); await espera(5000); }
-  $('icones-clima').disabled = false; status('Terminou. Anote qual desenho é cada número.');
+  Android.reenviarClima(); $('icones-clima').disabled = false; status('Terminou. O clima de verdade voltou para o relógio.');
 };
-const TITULOS = { hoje: 'Pulso', semana: 'Semana', avisos: 'Avisos', relogio: 'Relógio' };
+const TITULOS = { hoje: 'Pulso', semana: 'Semana', ferramentas: 'Ferramentas', avisos: 'Avisos', ajustes: 'Ajustes' };
 function abrir(tela) {
   for (const b of document.querySelectorAll('nav button')) {
     const esta = b.dataset.tela === tela;
@@ -882,7 +1056,7 @@ function abrir(tela) {
   $('titulo').textContent = TITULOS[tela];
   if (tela === 'avisos') { mostrarApps(); outros = JSON.parse(Android.outrosApps()); mostrarOutros(); }
   if (tela === 'semana') mostrarEntradas();
-  if (tela === 'relogio' && !$('s-limites').hidden) mostrarLimites();
+  if (tela === 'ferramentas' && !$('s-limites').hidden) mostrarLimites();
   scrollTo(0, 0);
 }
 for (const b of document.querySelectorAll('nav button')) b.onclick = () => abrir(b.dataset.tela);
@@ -931,6 +1105,8 @@ window.nativo = {
     $('l-grupos').hidden = !s.temNotificacoes;
     $('sem-acesso').hidden = s.acesso || !s.temNotificacoes;
     $('leve').hidden = s.temNotificacoes;
+    $('s-conversas').hidden = $('s-bancos').hidden = $('l-bateria').hidden = !s.temNotificacoes;
+    resumirGrupos();
     lerSilencio();
     mostrarClima(s); mostrarEntradas(); foco = s.foco; mostrarFoco();
     timerFim = s.timer.fim; mostrarTimer();
@@ -941,7 +1117,7 @@ window.nativo = {
     tempoRoteiro(); $('esquecida-min').value = s.esquecidaMin;
     if (Android.destino() === 'lembrete') irLembrete();
     mostrarLembretes(); mostrarAlarmes();
-    if (!$('t-relogio').hidden && s.temNotificacoes) mostrarLimites();
+    if (!$('t-ferramentas').hidden && s.temNotificacoes) mostrarLimites();
     apps = s.temNotificacoes ? s.apps : [];
     if (!$('t-avisos').hidden) mostrarApps();
   }
@@ -1037,6 +1213,17 @@ async function comando(id, quadro, aviso) {
   catch (e) { status('Não enviou: ' + e.message); }
   setTimeout(() => { $(id).disabled = false; }, 3000);
 }
+// Mede por ate 45 segundos e desliga o sensor assim que chega um valor.
+$('medir').onclick = async () => {
+  if (!pronto()) return;
+  const antes = bpmVivo;
+  $('medir').disabled = true; $('medir').textContent = 'Medindo, fique parado...';
+  await enviar(montar(0x1d, 2, [1, 1]));
+  for (let i = 0; i < 45 && escrita && bpmVivo === antes; i++) await espera(1000);
+  if (escrita) await enviar(montar(0x1d, 2, [0, 1]));
+  status(bpmVivo !== antes ? 'Batimentos: ' + bpmVivo.y + ' bpm.' : 'O relógio não respondeu. Meça pelo app Frequência cardíaca dele.');
+  $('medir').disabled = false; $('medir').textContent = 'Medir batimentos agora';
+};
 $('ligar').onclick = () => comando('ligar', montar(0x62, 2, [1, 1]), 'Batimentos automáticos ligados. Os traços começam a encher em até 1 hora.');
 $('desligar').onclick = () => comando('desligar', montar(0x62, 2, [1, 0]), 'Batimentos automáticos desligados.');
 document.addEventListener('visibilitychange', () => { if (!document.hidden) lerTudo(); });

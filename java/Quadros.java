@@ -27,7 +27,7 @@ final class Quadros {
     /** Conferido no relogio: titulo, separador e texto somam cerca de 180 bytes. O resto ele corta. */
     private static final int MAX_MENSAGEM = 175;
 
-    /** Icone de SMS. O balao generico (19) apareceu no relogio sem vibrar, por isso nao e usado. */
+    /** Icone de SMS. Conferido no relogio: vibra, e o balao generico (19) tambem. */
     static final int AVISO = 3;
 
     /** Dados: tipo do app | tamanho do titulo | tamanho do texto | titulo | ": " | texto. */

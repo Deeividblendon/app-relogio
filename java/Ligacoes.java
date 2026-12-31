@@ -21,6 +21,7 @@ final class Ligacoes {
     /** Notificacao da chamada que esta tocando, ou null. */
     private static String chave;
     private static PendingIntent recusar;
+    private static PendingIntent atender;
 
     private Ligacoes() {}
 
@@ -31,17 +32,17 @@ final class Ligacoes {
         if (!Notification.CATEGORY_CALL.equals(n.category)) return false;
         if (!Apps.opcao(c, "ligacoes")) return true;
         PendingIntent nao = n.extras.getParcelable(Notification.EXTRA_DECLINE_INTENT);
-        boolean atender = n.extras.getParcelable(Notification.EXTRA_ANSWER_INTENT) != null;
+        PendingIntent sim = n.extras.getParcelable(Notification.EXTRA_ANSWER_INTENT);
         if (n.actions != null) for (Notification.Action a : n.actions) {
             String nome = a.title == null ? "" : Filtros.simples(a.title.toString());
             if (nao == null && nome.matches(".*\\b(recusar|rejeitar|ignorar|decline|reject)\\b.*")) nao = a.actionIntent;
-            if (nome.matches(".*\\b(atender|aceitar|answer|accept)\\b.*")) atender = true;
+            if (nome.matches(".*\\b(atender|aceitar|answer|accept)\\b.*") && sim == null) sim = a.actionIntent;
         }
-        PendingIntent acao = nao;
-        boolean tocando = atender && nao != null;
+        PendingIntent acao = nao, resposta = sim;
+        boolean tocando = sim != null && nao != null;
         String quem = nome(n.extras);
         main.post(() -> {
-            if (tocando) tocar(c, sbn.getKey(), quem, acao);
+            if (tocando) tocar(c, sbn.getKey(), quem, acao, resposta);
             else if (sbn.getKey().equals(chave)) encerrar(); // atendida no celular
         });
         return true;
@@ -87,8 +88,9 @@ final class Ligacoes {
         });
     }
 
-    private static void tocar(Context c, String k, String quem, PendingIntent acao) {
+    private static void tocar(Context c, String k, String quem, PendingIntent acao, PendingIntent resposta) {
         recusar = acao;
+        atender = resposta;
         if (k.equals(chave)) return;
         RelogioService s = RelogioService.atual;
         if (s == null || !s.conectado() || Silencio.cala(c, quem)) return;
@@ -110,6 +112,7 @@ final class Ligacoes {
         main.removeCallbacks(fim);
         chave = null;
         recusar = null;
+        atender = null;
         RelogioService.revisar();
     }
 
@@ -119,9 +122,10 @@ final class Ligacoes {
     }
 
     static void receber(byte[] b) {
-        if (chave == null || b.length != 6 || (b[0] & 0xFF) != 0xBC || b[1] != 0x6F || b[2] != 3 || b[4] != 0) return;
-        PendingIntent p = recusar;
-        limpar();
+        if (chave == null || b.length != 6 || (b[0] & 0xFF) != 0xBC || b[1] != 0x6F || b[2] != 3 || b[4] != 0 && b[4] != 1) return;
+        // Ao atender, a tela do relogio fecha quando o telefone muda o aviso da chamada.
+        PendingIntent p = b[4] == 1 ? atender : recusar;
+        if (b[4] == 0) limpar();
         try {
             if (p != null) p.send();
         } catch (PendingIntent.CanceledException e) {

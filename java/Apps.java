@@ -16,7 +16,7 @@ final class Apps {
         // Numeros conferidos no relogio com firmware NJ-L0P-2.0.3:
         // 2 chamada perdida, 3 SMS, 4 WeChat, 5 QQ, 6 Facebook, 7 Messenger, 8 X, 9 Instagram,
         // 10 Skype, 11 WhatsApp, 12 LINE, 13 e-mail, 14 Weibo, 15 Snapchat, 16 Gmail,
-        // 17 LinkedIn, 18 KakaoTalk, 19 a 31 balao generico (aparece sem vibrar).
+        // 17 LinkedIn, 18 KakaoTalk, 19 a 31 balao generico.
         TODOS.put("com.whatsapp", new Object[] {"WhatsApp", 11});
         TODOS.put("com.whatsapp.w4b", new Object[] {"WhatsApp Business", 11});
         TODOS.put("com.instagram.android", new Object[] {"Instagram", 9});

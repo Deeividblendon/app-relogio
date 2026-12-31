@@ -40,11 +40,13 @@ import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.TreeMap;
 import java.util.Map;
+import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -501,6 +503,12 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
                     "Notificação de teste. Funcionou!"));
         }
 
+        /** Poe de volta no relogio o clima de verdade, depois do teste dos desenhos. */
+        @JavascriptInterface
+        public void reenviarClima() {
+            Clima.enviar(MainActivity.this);
+        }
+
         /** Um aviso de cada tipo, com intervalo, para descobrir quais fazem este relogio vibrar. */
         @JavascriptInterface
         public void testarVibracao() {
@@ -590,11 +598,14 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
             Map<String, Long> uso = acesso ? Limites.usoHoje(MainActivity.this) : new HashMap<>();
             JSONArray l = new JSONArray();
             try {
-                for (Map.Entry<String, String> a : Limites.APPS.entrySet()) {
-                    if (!instalado(a.getKey())) continue;
-                    Long ms = uso.get(a.getKey());
-                    l.put(new JSONObject().put("pacote", a.getKey()).put("nome", a.getValue())
-                            .put("limite", Limites.limite(MainActivity.this, a.getKey())).put("uso", ms == null ? 0 : ms / 60000));
+                PackageManager g = getPackageManager();
+                Set<String> vistos = new HashSet<>();
+                if (acesso) for (ResolveInfo r : g.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
+                    String k = r.activityInfo.packageName;
+                    if (k.equals(getPackageName()) || !vistos.add(k)) continue;
+                    Long ms = uso.get(k);
+                    l.put(new JSONObject().put("pacote", k).put("nome", r.activityInfo.applicationInfo.loadLabel(g).toString())
+                            .put("limite", Limites.limite(MainActivity.this, k)).put("uso", ms == null ? 0 : ms / 60000));
                 }
                 return new JSONObject().put("acesso", acesso).put("apps", l).toString();
             } catch (JSONException e) {
@@ -604,7 +615,7 @@ public class MainActivity extends Activity implements RelogioService.Ouvinte {
 
         @JavascriptInterface
         public void definirLimite(String pacote, int minutos) {
-            if (!Limites.APPS.containsKey(pacote) || minutos < 0 || minutos > 1440) return;
+            if (!instalado(pacote) || minutos < 0 || minutos > 1440) return;
             Apps.prefs(MainActivity.this).edit().putInt("limite_" + pacote, minutos).remove("avisado_" + pacote).apply();
             main.post(() -> {
                 if (RelogioService.atual != null) RelogioService.atual.conferirLimites();
