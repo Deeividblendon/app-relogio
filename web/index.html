@@ -252,7 +252,7 @@
         <p class="fraco">Para o Pix, gere no app do banco um QR sem valor e cole aqui o código "copia e cola".</p>
         <label class="campo">Código Pix ou link<input type="text" id="qr" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
         <label class="app"><span>Lugar no relógio</span><select id="qr-lugar">
-          <option value="109-0">Receber 1</option><option value="109-1">Receber 2</option><option value="109-2">Receber 3</option>
+          <option value="109-0">Receber 1 (weixin pay)</option><option value="109-1">Receber 2 (Alipay)</option><option value="109-2">Receber 3 (QQ)</option>
           <option value="108-0">Contato 1</option><option value="108-1">Contato 2</option><option value="108-2">Contato 3</option>
           <option value="108-3">Contato 4</option><option value="108-4">Contato 5</option><option value="108-5">Contato 6</option>
         </select></label>
@@ -404,6 +404,7 @@
         <button id="atualizar" class="botao largo">Ler o relógio agora</button>
         <div class="par" style="margin-top:10px"><button id="hora" class="botao">Acertar a hora</button><button id="copiar" class="botao">Copiar registro</button></div>
         <button id="sair" class="botao largo" style="margin-top:10px">Esquecer este relógio</button>
+        <button id="testar-vibracao" class="botao largo" style="margin-top:10px">Testar vibração dos avisos</button>
         <button id="icones-clima" class="botao largo" style="margin-top:10px">Testar desenhos do clima</button>
         <p class="fraco">Seus dados ficam só neste celular. A internet é usada apenas para o clima, se você escolher uma cidade.</p>
         <div id="log"></div>
@@ -578,7 +579,7 @@ function tratar(cmd, d) {
     if (d[14] && d[15]) valor('pa', d[14] + '/' + d[15]);
   }
   if (cmd === 0x5c && d[0]) { bpmVivo = { y: d[0], quando: new Date() }; mostrarBpm(d[0], bpmVivo.quando); }
-  if ((cmd === 0x6c || cmd === 0x6d) && d.length === 1) status('O relógio recebeu o QR (resposta ' + d[0] + '). Procure a tela de QR nele.');
+  if ((cmd === 0x6c || cmd === 0x6d) && d.length === 1) status(cmd === 0x6d ? 'QR enviado. No relógio, abra Código de recibo.' : 'QR enviado. No relógio, abra Meu cartão.');
   if (cmd === 0x4b) dias7(d);
   if (cmd === 0x5f && d.length >= 48) desenhar(d.slice(-48));
 }
@@ -1020,6 +1021,7 @@ for (const h of [...HORAS, 'contatos']) $(h).onchange = () => {
   status(ok ? 'Salvo.' : 'Preencha os quatro horários.');
   lerSilencio();
 };
+$('testar-vibracao').onclick = () => { if (!pronto()) return; Android.testarVibracao(); status('São 5 avisos, um a cada 10 segundos. Anote quais vibram.'); };
 $('testar').onclick = () => { if (!pronto()) return; Android.testarNotificacao(); status('Teste enviado. Olhe o relógio.'); };
 setInterval(() => { if (!document.hidden) lerTudo(); }, 60000);
 $('atualizar').onclick = () => { if (pronto()) { raras = false; lerTudo(); status('Lendo o relógio...'); } };
